@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>夏休みの四十日 - Gamuni Games</title>
+  <meta name="description" content="7月21日から8月30日まで、夏休みの1日を毎日選ぶ。宿題と思い出のバランスで、8月31日の結末が変わる。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/natsuyasumi/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/natsuyasumi/">
+  <meta property="og:title" content="夏休みの四十日 - Gamuni Games">
+  <meta property="og:description" content="7月21日から8月30日まで、毎日の過ごし方を選ぶ。宿題と思い出のバランスで、8月31日の結末が変わる。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/natsuyasumi.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .wrap { width: min(94vw, 400px); display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .top { display: flex; justify-content: space-between; align-items: baseline; }
+    .date { font-size: 1.6rem; font-weight: 700; margin: 0; }
+    .weather { font-size: 1.1rem; }
+    .hw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: .72rem; text-align: center; }
+    .hw div { border: 1px solid var(--c-line); border-radius: var(--radius-s); padding: 4px 2px; }
+    .hw b { display: block; font-size: .95rem; }
+    .hw .done { border-color: var(--c-long); color: var(--c-long); }
+    .hw .pb { display: block; height: 4px; border-radius: 2px; margin: 3px 4px 0; background: linear-gradient(90deg, var(--c-long) var(--p), var(--c-rule) var(--p)); }
+    .cal i.today { outline: 2px solid var(--c-long); outline-offset: -2px; border-radius: 3px; }
+    .meter { font-size: .8rem; display: flex; gap: 12px; }
+    .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .opts button { font: inherit; text-align: left; padding: 10px; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-text); cursor: pointer; min-height: 72px; line-height: 1.4; }
+    .opts button b { display: block; }
+    .opts button small { color: var(--c-muted); font-size: .72rem; }
+    .opts button.ev { border-color: var(--c-long); border-width: 2px; }
+    .log { font-size: .88rem; line-height: 1.6; min-height: 3.2em; }
+    .cal { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; }
+    .cal i { aspect-ratio: 1; border-radius: 2px; background: var(--c-rule); font-style: normal; font-size: .7rem; display: grid; place-items: center; }
+  </style>
+</head>
+<body class="game-page" data-cat="long">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">夏休みの四十日</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage game-stage--scroll">
+      <div class="wrap">
+        <div class="top"><p class="date num" id="date"></p><span class="weather" id="weather"></span></div>
+        <div class="hw" id="hw"></div>
+        <div class="meter"><span>やる気 <b class="num" id="mood"></b></span><span>思い出 <b class="num" id="mem"></b></span><span>書いてない日記 <b class="num" id="pend"></b></span></div>
+        <div class="opts" id="opts"></div>
+        <p class="log" id="log"></p>
+        <div class="cal" id="cal"></div>
+      </div>
+    </main>
+    <p class="game-hint">8 月 31 日は、もうすぐそこ</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一度、夏休み</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>7 月 21 日から 8 月 30 日まで、毎日 4 枚のカードから 1 日の過ごし方を選びます。8 月 31 日に、残った宿題と思い出で結末が決まります。</p>
+      <p>宿題は 4 つ。ドリルは 40 ページ。読書感想文は本を 2 日読んでから書く。自由研究は 3 日かかる。絵日記は、遊んだ日の思い出を 10 日分書く。</p>
+      <p>思い出は、日がたつと天気を忘れて書けなくなります（7 日まで）。宿題ばかりだとやる気が下がり、はかどりません。雨の日は外で遊べません。結末は 6 種類。1 日ごとに保存されます。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">夏休みをはじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'natsuyasumi';
+    const NAME = '夏休みの四十日';
+    const SAVE_KEY = 'gamuni:natsuyasumi:save';
+    const END_KEY = 'gamuni:natsuyasumi:endings';
+    const DAYS = 41; // 7/21 .. 8/30, then 8/31 is the reckoning
+    const WEATHER = [['☀️ 晴れ', 0.62], ['⛅ くもり', 0.22], ['☔ 雨', 0.16]];
+    const PLAY = [
+      { k: 'pool', t: 'プールに行く', d: '思い出 +1・やる気 +2', out: true },
+      { k: 'bug', t: '虫とり', d: '思い出 +1・自由研究のネタに', out: true },
+      { k: 'sea', t: '海に行く', d: '思い出 +2・やる気 +3', out: true, rare: 0.35 },
+      { k: 'friend', t: '友だちの家', d: '思い出 +1・やる気 +2' },
+      { k: 'game', t: '一日中ゲーム', d: 'やる気 +3' },
+      { k: 'nap', t: 'ごろごろする', d: 'やる気 +3' },
+      { k: 'fire', t: '花火', d: '思い出 +1・やる気 +2', out: true },
+      { k: 'help', t: '家の手伝い', d: 'おこづかい・やる気 +1' },
+    ];
+    const HW = [
+      { k: 'drill', t: 'ドリルをやる', d: '6 ページ進む' },
+      { k: 'read', t: '本を読む', d: '感想文の準備' },
+      { k: 'essay', t: '感想文を書く', d: '本を 2 日読んでから' },
+      { k: 'study', t: '自由研究', d: '3 日でできあがる' },
+      { k: 'diary', t: '絵日記を書く', d: '思い出を 3 日分まで' },
+    ];
+    const EVENTS = [
+      { k: 'camp', t: 'キャンプに誘われた', d: '思い出 +3・2 日かかる', out: true },
+      { k: 'festival', t: '夏祭りの日', d: '思い出 +2・やる気 +2' },
+      { k: 'grand', t: 'いなかのおばあちゃん家', d: '思い出 +2・3 日かかる' },
+    ];
+    const ENDINGS = {
+      perfect: { t: '完璧な夏', b: '宿題を全部終わらせて、思い出もたくさんできた。9 月 1 日、胸を張って登校した。' },
+      prize: { t: '自由研究で賞をとった', b: '虫とりの観察をまとめた自由研究が、市のコンクールで賞をとった。' },
+      memories: { t: '思い出だらけの夏', b: '宿題は残ったけれど、絵日記に書ききれないほど遊んだ。先生には怒られた。' },
+      study: { t: '宿題だけの夏', b: '宿題は完璧だった。でも、絵日記に書くことがあまりなかった。' },
+      allnight: { t: '8 月 31 日の徹夜', b: '残った宿題を、家族総出で夜中までかかって終わらせた。' },
+      nothing: { t: '何もしなかった夏', b: '気がついたら夏休みが終わっていた。何をしていたのか、よく思い出せない。' },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const rnd = Math.random;
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    let s, opts = [];
+    const fresh = () => ({ day: 0, mood: 7, drill: 0, read: 0, essay: false, study: 0, studyBug: false, diary: 0, mems: [], memTotal: 0, bugs: 0, busy: 0, busyKind: null, cal: [], weather: rollWeather() });
+    function rollWeather() { let r = rnd(); for (const [w, p] of WEATHER) { if ((r -= p) < 0) return w; } return WEATHER[0][0]; }
+    const rainy = () => s.weather.includes('雨');
+    const dateOf = (d) => (d < 11 ? `7月${21 + d}日` : `8月${d - 10}日`);
+    const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    const hwDone = () => ({ drill: s.drill >= 40, essay: s.essay, study: s.study >= 3, diary: s.diary >= 10 });
+    const doneCount = () => Object.values(hwDone()).filter(Boolean).length;
+
+    function deal() {
+      // two homework cards (only useful ones), two play cards; sometimes an event replaces one
+      const d = hwDone();
+      const hwPool = HW.filter((h) => (h.k === 'drill' && !d.drill) || (h.k === 'read' && !s.essay && s.read < 2) || (h.k === 'essay' && !s.essay && s.read >= 2) || (h.k === 'study' && !d.study) || (h.k === 'diary' && !d.diary && s.mems.length));
+      const playPool = PLAY.filter((p) => !(p.out && rainy()) && (!p.rare || rnd() < p.rare));
+      const hw = [...hwPool].sort(() => rnd() - 0.5).slice(0, 2);
+      const play = [...playPool].sort(() => rnd() - 0.5).slice(0, 4 - hw.length);
+      opts = [...hw.map((h) => ({ ...h, type: 'hw' })), ...play.map((p) => ({ ...p, type: 'play' }))];
+      if (s.day > 3 && s.day < DAYS - 3 && rnd() < 0.14) {
+        const ev = pick(EVENTS.filter((e) => !(e.out && rainy())));
+        opts[3] = { ...ev, type: 'event' };
+      }
+    }
+
+    function draw() {
+      $('date').textContent = dateOf(s.day);
+      $('weather').textContent = s.weather;
+      const d = hwDone();
+      $('hw').innerHTML = [
+        ['ドリル', `${Math.min(40, s.drill)}/40`, d.drill, s.drill / 40],
+        ['感想文', s.essay ? '済' : `読 ${s.read}/2`, d.essay, s.essay ? 1 : s.read / 3],
+        ['自由研究', `${Math.min(3, s.study)}/3`, d.study, s.study / 3],
+        ['絵日記', `${s.diary}/10`, d.diary, s.diary / 10],
+      ].map(([n, v, ok, p]) => `<div class="${ok ? 'done' : ''}">${n}<b class="num">${v}</b><i class="pb" style="--p:${Math.round(Math.min(1, p) * 100)}%"></i></div>`).join('');
+      $('mood').textContent = `${s.mood}/10`;
+      $('mem').textContent = s.memTotal;
+      $('pend').textContent = s.mems.length;
+      $('cal').innerHTML = Array.from({ length: DAYS + 1 }, (_, i) => `<i${i === s.day ? ' class="today"' : ''}>${s.cal[i] || ''}</i>`).join('');
+      $('opts').innerHTML = '';
+      opts.forEach((o) => {
+        const b = document.createElement('button');
+        if (o.type === 'event') b.className = 'ev';
+        b.innerHTML = `<b>${o.t}</b><small>${o.d}</small>`;
+        b.addEventListener('click', () => choose(o));
+        $('opts').appendChild(b);
+      });
+    }
+
+    const remember = (n) => { for (let i = 0; i < n; i++) s.mems.push(s.day); s.memTotal += n; };
+    const moodAdd = (n) => { s.mood = Math.max(0, Math.min(10, s.mood + n)); };
+
+    function choose(o) {
+      const eff = s.mood >= 3 ? 1 : 0.5; // tired kids get half done
+      let msg = '', mark = '🏠';
+      switch (o.k) {
+        case 'drill': s.drill += Math.round(6 * eff); moodAdd(-2); msg = `ドリルを ${Math.round(6 * eff)} ページやった。`; mark = '✏️'; break;
+        case 'read': s.read++; moodAdd(-1); msg = '本を読んだ。'; mark = '📖'; break;
+        case 'essay': if (eff === 1) { s.essay = true; msg = '読書感想文を書き上げた！'; } else msg = 'やる気が出なくて、感想文は 1 行も書けなかった。'; moodAdd(-2); mark = '📝'; break;
+        case 'study': s.study += eff; if (s.bugs >= 4) s.studyBug = true; moodAdd(-1); msg = s.study >= 3 ? `自由研究ができあがった！${s.studyBug ? '虫の観察記録がよくまとまった。' : ''}` : '自由研究を進めた。'; mark = '🔬'; break;
+        case 'diary': {
+          const n = Math.min(3, s.mems.length); s.mems.splice(0, n); s.diary = Math.min(10, s.diary + n); moodAdd(-1);
+          msg = `絵日記を ${n} 日分書いた。`; mark = '🖍'; break;
+        }
+        case 'pool': remember(1); moodAdd(2); msg = 'プールで泳いだ。'; mark = '🏊'; break;
+        case 'bug': remember(1); s.bugs++; moodAdd(1); msg = `カブトムシをつかまえた。（虫とり ${s.bugs} 回目）`; mark = '🪲'; break;
+        case 'sea': remember(2); moodAdd(3); msg = '家族で海に行った。'; mark = '🌊'; break;
+        case 'friend': remember(1); moodAdd(2); msg = '友だちの家で遊んだ。'; mark = '🎮'; break;
+        case 'game': moodAdd(3); msg = '一日中ゲームをした。思い出には残らない。'; mark = '🕹'; break;
+        case 'nap': moodAdd(3); msg = '扇風機の前でごろごろした。'; mark = '💤'; break;
+        case 'fire': remember(1); moodAdd(2); msg = '庭で花火をした。'; mark = '🎆'; break;
+        case 'help': moodAdd(1); msg = '家の手伝いをした。おこづかいをもらった。'; mark = '🧹'; break;
+        case 'camp': remember(3); moodAdd(3); s.busy = 1; s.busyKind = '⛺'; msg = 'キャンプに行った！（2 日間）'; mark = '⛺'; break;
+        case 'festival': remember(2); moodAdd(2); msg = '夏祭りで金魚すくいをした。'; mark = '🏮'; break;
+        case 'grand': remember(2); moodAdd(2); s.busy = 2; s.busyKind = '🌾'; msg = 'いなかのおばあちゃん家に行った。（3 日間）'; mark = '🌾'; break;
+      }
+      vibrate(8);
+      s.cal[s.day] = mark;
+      advance(msg);
+    }
+
+    function advance(msg) {
+      s.day++;
+      // multi-day trips use up the next days
+      while (s.busy > 0 && s.day < DAYS) { s.cal[s.day] = s.busyKind; s.busy--; s.day++; }
+      // memories older than 7 days lose their weather and cannot be written up
+      const before = s.mems.length;
+      s.mems = s.mems.filter((d) => s.day - d <= 7);
+      const lost = before - s.mems.length;
+      if (lost) msg += `<br><span class="muted">${lost} 日分の思い出の天気を忘れてしまった。</span>`;
+      if (s.day >= DAYS) { finish(); return; }
+      s.weather = rollWeather();
+      persist();
+      deal();
+      $('log').innerHTML = msg;
+      draw();
+    }
+
+    function finish() {
+      localStorage.removeItem(SAVE_KEY);
+      const d = hwDone(), done = doneCount();
+      const key = done === 4 && s.studyBug ? 'prize' : done === 4 && s.memTotal >= 16 ? 'perfect' : done === 4 ? 'study'
+        : s.memTotal >= 14 ? 'memories' : done >= 2 ? 'allnight' : 'nothing';
+      const seen = (() => { try { return JSON.parse(localStorage.getItem(END_KEY)) || []; } catch { return []; } })();
+      if (!seen.includes(key)) { seen.push(key); localStorage.setItem(END_KEY, JSON.stringify(seen)); }
+      const e = ENDINGS[key];
+      const score = done * 10 + s.memTotal;
+      recordPlay(ID, { mode: 'free', score, detail: { key } });
+      const left = [!d.drill && 'ドリル', !d.essay && '感想文', !d.study && '自由研究', !d.diary && '絵日記'].filter(Boolean);
+      showResult({
+        title: e.t,
+        score: `宿題 ${done}/4 ・ 思い出 ${s.memTotal}`,
+        sub: `${e.b}${left.length ? ` 残った宿題: ${left.join('、')}。` : ''} 結末 ${seen.length} / ${Object.keys(ENDINGS).length}`,
+        shareText: `Gamuni ${NAME}\n🌻 ${e.t}\n宿題 ${done}/4 ・ 思い出 ${s.memTotal}\n${s.cal.filter(Boolean).slice(0, 41).join('')}`,
+        onRetry: newGame,
+      });
+    }
+
+    function newGame() { s = fresh(); persist(); deal(); $('log').textContent = '夏休みが始まった。'; draw(); }
+    function boot() {
+      try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { s = null; }
+      if (!s) { newGame(); return; }
+      deal(); $('log').textContent = `${dateOf(s.day)}。続きから。`; draw();
+    }
+    window.__game = { get s() { return s; }, get opts() { return opts; }, choose, newGame };
+    initShell({ onModeChange: () => boot() });
+    registerSW();
+  </script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>コピー機のきもち - Gamuni Games</title>
+  <meta name="description" content="見本の形と色を3分以内に再現する。重ねたときにまぎれるほど高得点。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/magire-iro/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/magire-iro/">
+  <meta property="og:title" content="コピー機のきもち - Gamuni Games">
+  <meta property="og:description" content="見本の図形を3分で手作業コピー。形も色も、重ねて見分けがつかなければ合格。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/magire-iro.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .game-stage { justify-content: flex-start; gap: 8px; padding-top: 8px; }
+    /* Two square pictures sized from what the controls leave, so the sliders stay on screen on short phones. */
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, calc((100dvh - 456px) * 2 + 10px)); }
+    .pair figure { margin: 0; text-align: center; }
+    .pair figcaption { font-size: .75rem; color: var(--c-muted); }
+    .pair canvas { width: 100%; aspect-ratio: 1; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 6px; }
+    .timer { font-size: 1.4rem; font-weight: 700; }
+    .timer.is-low { color: var(--c-brand); }
+    .shapes { display: flex; gap: 6px; justify-content: center; }
+    .shapes button { width: 44px; height: 40px; font-size: 1.2rem; border: 1px solid var(--c-line); background: var(--c-surface); border-radius: 6px; color: var(--c-text); }
+    .shapes button[aria-pressed="true"] { border: 2px solid var(--c-text); }
+    .sliders { width: 100%; display: grid; gap: 2px; }
+    .sliders label { display: grid; grid-template-columns: 4.5em 1fr; align-items: center; font-size: .8rem; }
+    .sliders input { width: 100%; accent-color: var(--c-accent); height: 40px; margin: -6px 0; }
+    .row { display: flex; gap: 8px; width: 100%; align-items: center; justify-content: space-between; }
+  </style>
+</head>
+<body class="game-page" data-cat="deep">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">コピー機のきもち</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="row">
+        <span class="timer num" id="timer">3:00</span>
+        <button class="btn btn--primary" id="done">完成！</button>
+      </div>
+      <div class="pair">
+        <figure><canvas id="target" width="240" height="240"></canvas><figcaption>見本</figcaption></figure>
+        <figure><canvas id="mine" width="240" height="240"></canvas><figcaption>あなた</figcaption></figure>
+      </div>
+      <div class="shapes" role="group" aria-label="形">
+        <button data-shape="ellipse" aria-label="まる">●</button>
+        <button data-shape="rect" aria-label="しかく">■</button>
+        <button data-shape="tri" aria-label="さんかく">▲</button>
+        <button data-shape="star" aria-label="ほし">★</button>
+        <button data-shape="heart" aria-label="ハート">♥</button>
+      </div>
+      <div class="sliders">
+        <label>色あい<input type="range" id="h" min="0" max="360" step="1"></label>
+        <label>あざやか<input type="range" id="s" min="0" max="100" step="1"></label>
+        <label>明るさ<input type="range" id="l" min="10" max="90" step="1"></label>
+        <label>横はば<input type="range" id="w" min="20" max="95" step="1"></label>
+        <label>たかさ<input type="range" id="ht" min="20" max="95" step="1"></label>
+        <label>回転<input type="range" id="r" min="0" max="359" step="1"></label>
+      </div>
+    </main>
+    <p class="game-hint" id="hint">見本と同じ形・色を作って「完成！」</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>左の見本と同じ図形を、右側で作ります。形を選び、スライダーで色あい・あざやかさ・明るさ・大きさ・回転を合わせてください。</p>
+      <p>制限時間は 3 分。できたら「完成！」を押します。時間切れになると、その時点の図形で採点します。</p>
+      <p>点数は形の重なり具合（50 点）と色の近さ（50 点）の合計です。見本に重ねてまぎれるほど高得点になります。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'magire-iro';
+    const NAME = 'コピー機のきもち';
+    const LIMIT = 180; // seconds
+    const SHAPES = ['ellipse', 'rect', 'tri', 'star', 'heart'];
+
+    const $t = document.getElementById('target').getContext('2d');
+    const $m = document.getElementById('mine').getContext('2d');
+    const $timer = document.getElementById('timer');
+    const $done = document.getElementById('done');
+    const $hint = document.getElementById('hint');
+    const inputs = { h: 'h', s: 's', l: 'l', w: 'w', ht: 'ht', r: 'r' };
+    const el = Object.fromEntries(Object.keys(inputs).map((k) => [k, document.getElementById(k)]));
+    const shapeBtns = [...document.querySelectorAll('.shapes button')];
+
+    let target, mine, startAt = 0, raf = 0, playing = false;
+
+    // Shape path in a unit box centered at (0,0), size w x h (in px), rotated by r degrees.
+    function pathShape(ctx, p, size) {
+      const w = (p.w / 100) * size, h = (p.ht / 100) * size;
+      ctx.save();
+      ctx.translate(size / 2, size / 2);
+      ctx.rotate((p.r * Math.PI) / 180);
+      ctx.beginPath();
+      if (p.shape === 'ellipse') {
+        ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+      } else if (p.shape === 'rect') {
+        ctx.rect(-w / 2, -h / 2, w, h);
+      } else if (p.shape === 'tri') {
+        ctx.moveTo(0, -h / 2); ctx.lineTo(w / 2, h / 2); ctx.lineTo(-w / 2, h / 2); ctx.closePath();
+      } else if (p.shape === 'star') {
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          const k = i % 2 ? 0.45 : 1;
+          ctx.lineTo(Math.cos(a) * (w / 2) * k, Math.sin(a) * (h / 2) * k);
+        }
+        ctx.closePath();
+      } else { // heart
+        const sx = w / 2, sy = h / 2;
+        ctx.moveTo(0, sy);
+        ctx.bezierCurveTo(-sx * 1.1, sy * 0.1, -sx * 0.9, -sy * 1.1, 0, -sy * 0.45);
+        ctx.bezierCurveTo(sx * 0.9, -sy * 1.1, sx * 1.1, sy * 0.1, 0, sy);
+        ctx.closePath();
+      }
+      ctx.restore();
+    }
+    const css = (p) => `hsl(${p.h} ${p.s}% ${p.l}%)`;
+
+    function draw(ctx, p, outline) {
+      const size = ctx.canvas.width;
+      ctx.clearRect(0, 0, size, size);
+      pathShape(ctx, p, size);
+      ctx.fillStyle = css(p);
+      ctx.fill();
+      if (outline) {
+        pathShape(ctx, outline, size);
+        // Light ink (--c-text): the canvas sits on the dark surface.
+        ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.strokeStyle = '#eeeaf6'; ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+
+    // ---- scoring ----
+    function mask(p) {
+      const c = new OffscreenCanvas(120, 120);
+      const x = c.getContext('2d');
+      pathShape(x, p, 120);
+      x.fillStyle = '#000'; x.fill();
+      const d = x.getImageData(0, 0, 120, 120).data;
+      const m = new Uint8Array(120 * 120);
+      for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0;
+      return m;
+    }
+    function iou(a, b) {
+      const ma = mask(a), mb = mask(b);
+      let inter = 0, uni = 0;
+      for (let i = 0; i < ma.length; i++) { inter += ma[i] & mb[i]; uni += ma[i] | mb[i]; }
+      return uni ? inter / uni : 0;
+    }
+    function hslToRgb(h, s, l) {
+      s /= 100; l /= 100;
+      const k = (n) => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      return [f(0), f(8), f(4)];
+    }
+    function rgbToLab([r, g, b]) {
+      const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      [r, g, b] = [lin(r), lin(g), lin(b)];
+      let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047;
+      let y = r * 0.2126 + g * 0.7152 + b * 0.0722;
+      let z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+      const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+      [x, y, z] = [f(x), f(y), f(z)];
+      return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+    }
+    function deltaE(a, b) {
+      const la = rgbToLab(hslToRgb(a.h, a.s, a.l)), lb = rgbToLab(hslToRgb(b.h, b.s, b.l));
+      return Math.hypot(la[0] - lb[0], la[1] - lb[1], la[2] - lb[2]);
+    }
+
+    // ---- flow ----
+    const rnd = (a, b) => Math.round(a + Math.random() * (b - a));
+    function newTarget() {
+      return {
+        shape: SHAPES[rnd(0, SHAPES.length - 1)],
+        h: rnd(0, 359), s: rnd(35, 90), l: rnd(30, 72),
+        w: rnd(40, 90), ht: rnd(40, 90), r: rnd(0, 359),
+      };
+    }
+    function syncShapeBtns() { shapeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shape === mine.shape))); }
+    function readInputs() { for (const k of Object.keys(inputs)) mine[k] = Number(el[k].value); draw($m, mine); }
+
+    function reset() {
+      cancelAnimationFrame(raf);
+      target = newTarget();
+      mine = { shape: 'ellipse', h: 180, s: 50, l: 50, w: 60, ht: 60, r: 0 };
+      for (const k of Object.keys(inputs)) el[k].value = mine[k];
+      syncShapeBtns();
+      draw($t, target);
+      draw($m, mine);
+      Object.values(el).forEach((i) => (i.disabled = false));
+      shapeBtns.forEach((b) => (b.disabled = false));
+      $done.disabled = false;
+      $hint.textContent = '見本と同じ形・色を作って「完成！」';
+      playing = true;
+      lastNow = 0;
+      startAt = performance.now();
+      raf = requestAnimationFrame(tick);
+    }
+
+    const help = document.querySelector('dialog.help');
+    let lastNow = 0;
+    function tick(now) {
+      if (help.open && lastNow) startAt += now - lastNow; // pause while the help is open
+      lastNow = now;
+      const left = Math.max(0, LIMIT - (now - startAt) / 1000);
+      $timer.textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+      $timer.classList.toggle('is-low', left < 30);
+      if (left <= 0) { finish(true); return; }
+      raf = requestAnimationFrame(tick);
+    }
+
+    function finish(timeUp) {
+      if (!playing) return;
+      playing = false;
+      cancelAnimationFrame(raf);
+      Object.values(el).forEach((i) => (i.disabled = true));
+      shapeBtns.forEach((b) => (b.disabled = true));
+      $done.disabled = true;
+      const used = Math.min(LIMIT, Math.round((performance.now() - startAt) / 1000));
+      const shapeScore = Math.round(iou(target, mine) * 50);
+      const de = deltaE(target, mine);
+      const colorScore = Math.round(Math.max(0, 50 - de));
+      const total = shapeScore + colorScore;
+      draw($m, mine, target);
+      $hint.textContent = '点線が見本の形です';
+      const title = total >= 95 ? 'まぎれた！' : total >= 85 ? 'そっくり' : total >= 70 ? 'にてる' : total >= 50 ? 'なんとなく' : 'べつもの';
+      const rec = recordPlay(ID, { mode: 'free', score: total });
+      if (total >= 85) vibrate([20, 40, 20]);
+      const mm = `${Math.floor(used / 60)}:${String(used % 60).padStart(2, '0')}`;
+      showResult({
+        title,
+        score: `${total} 点`,
+        sub: `形 ${shapeScore}/50 ・ 色 ${colorScore}/50 ・ ${timeUp ? '時間切れ' : `${mm} で完成`}` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best} 点`),
+        shareText: `Gamuni ${NAME}\n🎨 ${total}点（形${shapeScore} 色${colorScore}）${timeUp ? '' : ` ⏱${mm}`}\n${title}`,
+        onRetry: reset,
+      });
+    }
+
+    Object.values(el).forEach((i) => i.addEventListener('input', readInputs));
+    shapeBtns.forEach((b) => b.addEventListener('click', () => { mine.shape = b.dataset.shape; syncShapeBtns(); draw($m, mine); vibrate(5); }));
+    $done.addEventListener('click', () => finish(false));
+
+    initShell({ onModeChange: () => reset() });
+    registerSW();
+  </script>
+</body>
+</html>

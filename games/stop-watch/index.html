@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>心のストップウォッチ - Gamuni Games</title>
+  <meta name="description" content="目標の秒数ちょうどでタップして止める、10秒で遊べるタイミングゲーム。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/stop-watch/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/stop-watch/">
+  <meta property="og:title" content="心のストップウォッチ - Gamuni Games">
+  <meta property="og:description" content="目標の秒数ちょうどでタップ。途中から数字が消えます。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/stop-watch.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .target { font-size: 1rem; color: var(--c-muted); margin: 0; }
+    .target b { font-size: 1.6rem; color: var(--c-text); }
+    .clock { font-size: clamp(3.5rem, 18vw, 5.5rem); font-weight: 800; margin: 8px 0 24px; min-height: 1.2em; transition: opacity .3s; }
+    .clock.is-hidden { opacity: 0; }
+    .big-btn {
+      width: min(64vw, 240px); aspect-ratio: 1; border-radius: var(--radius);
+      border: 0; background: var(--c-accent); color: var(--c-accent-ink);
+      font-size: 1.6rem; font-weight: 800; cursor: pointer;
+      box-shadow: inset 0 0 0 5px var(--c-accent), inset 0 0 0 6px color-mix(in srgb, var(--c-accent-ink) 70%, transparent);
+      touch-action: none; font-family: var(--font-head); }
+    .big-btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 5px var(--c-accent), inset 0 0 0 6px color-mix(in srgb, var(--c-accent-ink) 70%, transparent); filter: brightness(.92); }
+    .big-btn.is-running { background: var(--c-text); color: var(--c-bg); }
+    .big-btn:disabled { opacity: .5; }
+  </style>
+</head>
+<body class="game-page" data-cat="daily">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">心のストップウォッチ</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <p class="target">目標 <b class="num" id="target">0.00</b> 秒</p>
+      <div class="clock num" id="clock">0.00</div>
+      <button class="big-btn" id="btn">スタート</button>
+    </main>
+    <p class="game-hint" id="hint"></p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>ボタンを押すとタイマーが動きます。目標の秒数ちょうどだと思ったところで、もう一度押してください。</p>
+      <p>1.5 秒たつと数字が消えます。頭の中で数えるのがコツです。</p>
+      <h3>コツ</h3>
+      <p>「いち、に、さん」と声に出さずにリズムを刻むと安定します。表示が消える直前の数字を覚えておき、そこから数えましょう。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, getDaily, dailyRng, shareHeader, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'stop-watch';
+    const NAME = '心のストップウォッチ';
+    const HIDE_AFTER = 1500; // ms
+
+    const $target = document.getElementById('target');
+    const $clock = document.getElementById('clock');
+    const $btn = document.getElementById('btn');
+    const $hint = document.getElementById('hint');
+
+    let mode = 'daily';
+    let target = 0;      // ms
+    let state = 'idle';  // idle | running | done
+    let startAt = 0;
+    let raf = 0;
+
+    const fmt = (ms) => (ms / 1000).toFixed(2);
+    const pickTarget = (rand) => Math.round((3 + rand() * 7) * 100) * 10; // 3.00s - 10.00s
+
+    function grade(errMs) {
+      if (errMs <= 10) return { emoji: '🎯', label: 'ピタッ！' };
+      if (errMs <= 50) return { emoji: '🟩', label: 'すごい' };
+      if (errMs <= 150) return { emoji: '🟨', label: 'おしい' };
+      return { emoji: '🟥', label: 'ざんねん' };
+    }
+
+    function reset() {
+      cancelAnimationFrame(raf);
+      state = 'idle';
+      target = pickTarget(mode === 'daily' ? dailyRng(ID) : Math.random);
+      $target.textContent = fmt(target);
+      $clock.textContent = '0.00';
+      $clock.classList.remove('is-hidden');
+      $btn.classList.remove('is-running');
+      $btn.textContent = 'スタート';
+      $btn.disabled = false;
+
+      const done = mode === 'daily' ? getDaily(ID) : null;
+      if (done) {
+        $btn.disabled = true;
+        $btn.textContent = '済';
+        $hint.textContent = `今日の記録: 誤差 ${fmt(done.score)} 秒。また明日！（フリーなら何度でも）`;
+      } else {
+        $hint.textContent = mode === 'daily' ? 'デイリーは 1 日 1 回勝負' : '何度でも挑戦できます';
+      }
+    }
+
+    function tick(now) {
+      const t = now - startAt;
+      $clock.textContent = fmt(t);
+      if (t > HIDE_AFTER) $clock.classList.add('is-hidden');
+      raf = requestAnimationFrame(tick);
+    }
+
+    function onPress(e) {
+      e.preventDefault();
+      if ($btn.disabled) return;
+      vibrate(10);
+      if (state === 'idle') {
+        state = 'running';
+        startAt = e.timeStamp || performance.now();
+        $btn.classList.add('is-running');
+        $btn.textContent = 'ストップ';
+        raf = requestAnimationFrame(tick);
+      } else if (state === 'running') {
+        cancelAnimationFrame(raf);
+        state = 'done';
+        const elapsed = (e.timeStamp || performance.now()) - startAt;
+        $clock.textContent = fmt(elapsed);
+        $clock.classList.remove('is-hidden');
+        $btn.disabled = true;
+        finish(elapsed);
+      }
+    }
+
+    function finish(elapsed) {
+      const diff = elapsed - target;
+      const err = Math.round(Math.abs(diff));
+      const g = grade(err);
+      const rec = recordPlay(ID, { mode, score: err, lowerIsBetter: true });
+      if (err <= 50) vibrate([20, 40, 20]);
+
+      const sign = diff >= 0 ? '+' : '-';
+      const shareText = `${shareHeader(NAME)}\n${g.emoji} 目標 ${fmt(target)}s → ${fmt(elapsed)}s（${sign}${fmt(err)}）`;
+      showResult({
+        title: g.label,
+        score: `${sign}${fmt(err)} 秒`,
+        sub: `目標 ${fmt(target)} 秒 / 記録 ${fmt(elapsed)} 秒` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト誤差 ${fmt(rec.best)} 秒`),
+        shareText,
+        retryLabel: mode === 'daily' ? 'フリーで練習' : 'もう一回',
+        onRetry: () => (mode === 'daily' ? shell.setMode('free') : reset()),
+      });
+    }
+
+    $btn.addEventListener('pointerdown', onPress);
+    const shell = initShell({ onModeChange: (m) => { mode = m; reset(); } });
+    registerSW();
+  </script>
+</body>
+</html>

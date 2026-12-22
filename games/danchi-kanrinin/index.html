@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>団地管理人の一年 - Gamuni Games</title>
+  <meta name="description" content="団地の管理人として1年。毎月起きる住人のトラブルを選択肢でさばく。住人の好感度と予算で結末が変わる。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/danchi-kanrinin/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/danchi-kanrinin/">
+  <meta property="og:title" content="団地管理人の一年 - Gamuni Games">
+  <meta property="og:description" content="毎月起きる住人のトラブルを選択肢でさばく1年間。好感度と予算で結末が分かれる。404号室には誰が住んでいる？">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/danchi-kanrinin.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    .wrap { width: min(94vw, 400px); display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .res { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; font-size: .7rem; text-align: center; }
+    .res div { border: 1px solid var(--c-line); border-radius: var(--radius-s); padding: 4px 2px; line-height: 1.3; }
+    .res i { display: block; height: 5px; border-radius: 3px; background: var(--c-rule); margin-top: 3px; overflow: hidden; }
+    .res i b { display: block; height: 100%; background: var(--c-long); }
+    .res .delta { font-weight: 700; color: var(--c-long); }
+    .res .delta.neg { color: var(--c-brand); }
+    .card { border: 1px solid var(--c-text); border-radius: 8px; background: var(--c-surface); padding: 12px; line-height: 1.75; }
+    .card h2 { margin: 0 0 6px; font-size: 1.1rem; }
+    .opts { display: grid; gap: 6px; }
+    .opts button { font: inherit; text-align: left; padding: 10px 12px; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-text); cursor: pointer; line-height: 1.5; }
+    .opts button small { color: var(--c-muted); }
+    .after { font-size: .92rem; line-height: 1.7; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="game-page" data-cat="long">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">団地管理人の一年</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage game-stage--scroll">
+      <div class="info"><span><b id="month">4</b> 月 ・ <span id="nth">1</span> / 2 件目</span><span>予算 <b class="num" id="money"></b></span></div>
+      <div class="wrap">
+        <div class="res" id="res"></div>
+        <div class="card"><h2 id="title"></h2><div id="text"></div></div>
+        <div class="opts" id="opts"></div>
+        <div class="after hidden" id="after"></div>
+        <button class="btn btn--primary btn--block hidden" id="next">次へ</button>
+      </div>
+    </main>
+    <p class="game-hint" id="hint">住人みんなの顔を思い浮かべて選ぼう</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一年</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>4 月から翌年 3 月まで、団地の管理人をします。毎月 1〜2 件、住人のトラブルや相談が来るので、選択肢から対応を選びます。</p>
+      <p>選んだ対応で、住人 5 組の好感度と予算が増えたり減ったりします。全員を喜ばせる答えはあまりありません。あとから効いてくる選択もあります。</p>
+      <p>1 年後の好感度と予算で結末が決まります。誰も見たことのない「404 号室」のことも、気にかけておくといいかもしれません。月ごとに保存されます。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'danchi-kanrinin';
+    const NAME = '団地管理人の一年';
+    const SAVE_KEY = 'gamuni:danchi-kanrinin:save';
+    const END_KEY = 'gamuni:danchi-kanrinin:endings';
+    const PEOPLE = [
+      { k: 'ta', name: '101 田中さん', note: '静かなおばあさん' },
+      { k: 'su', name: '102 鈴木家', note: '子ども 3 人' },
+      { k: 'sa', name: '201 佐藤くん', note: 'バンドマン' },
+      { k: 'ya', name: '202 山本さん', note: 'ねこ好き' },
+      { k: 'ka', name: '301 高橋会長', note: '町内会長' },
+    ];
+    // e: effects on residents (ta su sa ya ka) and money (yen). f: flag to set. need: flag required to appear.
+    const EVENTS = [
+      { m: 4, t: 'ゴミ当番の決め方', x: '新年度。ゴミ置き場の当番を決める紙を貼る時期だ。去年は鈴木家が「子どもが小さいので」と何度も休んだ。', o: [
+        { t: 'くじ引きで決める', e: { su: -1, ka: 1 }, r: '公平だと会長はうなずいた。鈴木家は少し困った顔。' },
+        { t: '鈴木家は回数を減らす', e: { su: 2, ta: -1, sa: -1 }, r: '鈴木家に感謝された。ほかの家は「ずるい」と小声で言った。' },
+        { t: '業者に頼む（年 2 万円）', e: { ta: 1, su: 1, sa: 1, ya: 1, money: -20000 }, r: 'みんな喜んだ。予算は減った。' } ] },
+      { m: 4, t: '桜の下の宴会', x: '中庭の桜の下で、佐藤くんのバンド仲間が夜まで宴会をしている。田中さんから「眠れない」と電話。', o: [
+        { t: 'すぐ注意しに行く', e: { ta: 2, sa: -2 }, r: '宴会はお開きになった。佐藤くんはふてくされた。' },
+        { t: '「10 時まで」と時間を決める', e: { ta: 1, sa: 1, ka: 1 }, r: '10 時ぴったりに静かになった。' },
+        { t: '一緒に混ざる', e: { sa: 2, ta: -2, ka: -1 }, r: '楽しかった。翌朝、会長に呼び出された。' } ] },
+      { m: 5, t: '鯉のぼりのポール', x: '鈴木家が中庭に立てた鯉のぼりのポールが、風でぐらぐらしている。', o: [
+        { t: '倒れる前に片付けてもらう', e: { su: -2, ta: 1, ka: 1 }, r: '鯉のぼりは小さいものになった。' },
+        { t: '杭を買って補強する（5 千円）', e: { su: 2, money: -5000 }, r: '子どもたちが手伝ってくれた。' },
+        { t: '様子を見る', e: {}, f: 'pole', r: 'しばらくは大丈夫そうだ。' } ] },
+      { m: 5, t: 'ねこが増えた', x: '202 の山本さんの部屋の前に、のらねこが 5 匹集まっている。餌をあげているらしい。', o: [
+        { t: '餌やりをやめてもらう', e: { ya: -3, ta: 1, ka: 1 }, r: '山本さんは目を合わせなくなった。' },
+        { t: '避妊手術の費用を団地で出す（3 万円）', e: { ya: 3, ka: -1, money: -30000 }, r: '「地域ねこ」の札がついた。会長は渋い顔。' },
+        { t: '自分もこっそり餌をあげる', e: { ya: 2, ta: -1 }, f: 'cats', r: 'ねこが 8 匹になった。' } ] },
+      { m: 6, t: '雨漏り', x: '梅雨。301 の会長の部屋の天井から雨漏りがする。', o: [
+        { t: 'すぐ業者を呼ぶ（4 万円）', e: { ka: 3, money: -40000 }, r: '会長は満足そうだ。' },
+        { t: '自分で屋上を直す', e: { ka: 1 }, f: 'diy', r: 'とりあえず止まった。少し不安。' },
+        { t: 'バケツを貸す', e: { ka: -2 }, r: '会長の声が一段低くなった。' } ] },
+      { m: 6, t: 'バンドの練習', x: '佐藤くんが部屋でドラムの練習を始めた。音が下の階まで響く。', o: [
+        { t: '集会所を練習に貸す（月 2 千円で）', e: { sa: 2, ta: 1, money: 2000 * 10 }, r: '集会所から毎週ドラムの音がする。使用料も入る。' },
+        { t: '練習は禁止', e: { sa: -3, ta: 2, su: 1 }, r: '静かになった。佐藤くんは引っ越しを考えているらしい。' },
+        { t: '防音マットを買ってあげる（1 万円）', e: { sa: 2, ta: 1, money: -10000 }, r: 'だいぶ静かになった。' } ] },
+      { m: 7, t: '夏祭りの予算', x: '会長が「今年の夏祭りは盛大にやりたい」と言っている。', o: [
+        { t: '予算を出す（3 万円）', e: { ka: 2, su: 2, sa: 1, money: -30000 }, r: '屋台が 3 つ並び、子どもたちが走り回った。' },
+        { t: '例年どおりの規模で', e: { ka: -1 }, r: 'いつもの祭り。会長は物足りなさそう。' },
+        { t: '佐藤くんのバンドに演奏を頼む', e: { sa: 3, ta: -1, ka: 1, money: -5000 }, r: '中庭が小さなライブ会場になった。' } ] },
+      { m: 7, t: 'ゴーヤのカーテン', x: '田中さんが「ベランダでゴーヤを育てたい」と言う。つるが上の階まで伸びそうだ。', o: [
+        { t: 'いいですね、と答える', e: { ta: 2, su: -1 }, r: '夏の終わり、ゴーヤを全戸に配ってくれた。' },
+        { t: '1 階だけならと条件をつける', e: { ta: 1 }, r: '小さな緑のカーテンができた。' },
+        { t: '規則なので断る', e: { ta: -2, ka: 1 }, r: '田中さんは「そうですか」とだけ言った。' } ] },
+      { m: 8, t: '停電', x: '猛暑の夜、団地全体が停電した。エレベーターも止まっている。', o: [
+        { t: '各部屋を回って様子を見る', e: { ta: 2, su: 1, ya: 1 }, r: '田中さんの部屋はとても暑かった。早めに気づけてよかった。' },
+        { t: '電力会社に電話して待つ', e: {}, r: '2 時間後に戻った。' },
+        { t: '集会所に発電機と扇風機を出す（2 万円）', e: { ta: 1, su: 2, sa: 1, ya: 1, ka: 1, money: -20000 }, r: 'みんなが集会所に集まって、ちょっとした夜会になった。' } ] },
+      { m: 8, t: '子どもの花火', x: '鈴木家の子どもたちが、中庭で手持ち花火をしている。', o: [
+        { t: '水バケツを持って見守る', e: { su: 2, ta: -1 }, r: '最後の線香花火まで見届けた。' },
+        { t: '花火は禁止と張り紙をする', e: { su: -2, ka: 1 }, r: '中庭は静かになった。' },
+        { t: '一緒にやる', e: { su: 3, ta: -1, ka: -1 }, r: '子どもたちに「管理人さん」と呼ばれるようになった。' } ] },
+      { m: 9, t: '台風が来る', x: '大きな台風が近づいている。中庭には自転車や植木鉢が出しっぱなしだ。', o: [
+        { t: '全部自分で片付ける', e: { ta: 1, su: 1, ya: 1 }, r: '翌朝、何も飛ばされていなかった。' },
+        { t: '各家に片付けを頼む', e: { ka: 1 }, r: 'だいたい片付いた。' },
+        { t: '何もしない', e: { ka: -1 }, r: '植木鉢がいくつか割れた。', bad: 'pole' } ] },
+      { m: 9, t: '404 号室の物音', x: '夜中、4 階の 404 号室から物音がする。名簿では、そこはずっと空き部屋のはずだ。', o: [
+        { t: '鍵を持って見に行く', e: {}, f: 'k1', r: '扉の前まで行くと、音はぴたりとやんだ。扉の下から、古い便せんがのぞいていた。' },
+        { t: '会長に相談する', e: { ka: 1 }, r: '「あそこは昔からそうなんだ」と会長は言った。' },
+        { t: '気のせいにする', e: {}, r: 'その夜はよく眠れなかった。' } ] },
+      { m: 10, t: '運動会の場所取り', x: '近くの小学校の運動会。鈴木家が「場所取りを手伝ってほしい」と言ってきた。', o: [
+        { t: '朝 5 時から並ぶ', e: { su: 3 }, r: 'いちばん前の場所が取れた。眠い。' },
+        { t: 'シートだけ貸す', e: { su: 1 }, r: 'まあまあの場所だったらしい。' },
+        { t: '管理人の仕事があると断る', e: { su: -1, ka: 1 }, r: '鈴木家は少しがっかりした。' } ] },
+      { m: 10, t: '落ち葉', x: 'イチョウの葉が中庭を埋めている。銀杏のにおいもひどい。', o: [
+        { t: '住人で掃除の日をつくる', e: { ka: 2, sa: -1, su: 1 }, r: '焼き芋をして盛り上がった。佐藤くんは寝ていた。' },
+        { t: '毎朝ひとりで掃く', e: { ta: 1 }, r: '腰が痛い。田中さんがお茶をくれた。' },
+        { t: '枝を切ってもらう（2 万円）', e: { ta: -1, ya: 1, money: -20000 }, r: '来年の秋は少しさみしくなりそうだ。' } ] },
+      { m: 11, t: '掲示板の悪口', x: '掲示板に「202 のねこがうるさい」と書いた紙が貼られていた。', o: [
+        { t: 'すぐはがす', e: { ya: 1 }, r: 'はがしたあとも、誰が書いたのかは気になる。' },
+        { t: '住人の集まりで話し合う', e: { ya: -1, ta: 1, ka: 1 }, r: '少しもめたが、ねこの餌の時間を決めることになった。' },
+        { t: 'そのままにする', e: { ya: -2, ta: 1 }, r: '山本さんは掲示板の前で立ち止まっていた。', bonus: 'cats' } ] },
+      { m: 11, t: '灯油のにおい', x: '階段に灯油のにおいがする。誰かがこぼしたらしい。', o: [
+        { t: '全戸に注意の紙を配る', e: { ka: 1 }, r: '翌日、田中さんが「私かもしれない」と謝りに来た。' },
+        { t: '黙って掃除する', e: { ta: 1 }, r: 'においは消えた。' },
+        { t: '会長に任せる', e: { ka: -1 }, r: '会長は面倒そうだった。' } ] },
+      { m: 12, t: '年末の大掃除', x: '年末。共用部分の大掃除をする季節だ。', o: [
+        { t: '住人みんなでやる', e: { ka: 2, su: 1, sa: -1 }, r: '終わったあと、会長がそばを配った。' },
+        { t: '業者に頼む（3 万円）', e: { ta: 1, sa: 1, ya: 1, money: -30000 }, r: 'ぴかぴかになった。' },
+        { t: '自分ひとりでやる', e: { ta: 1, ka: 1 }, r: '大晦日まで掃除していた。' } ] },
+      { m: 12, t: '404 号室への年賀状', x: '郵便受けに、404 号室あての年賀状が 1 枚まざっていた。差出人は書いていない。', need: 'k1', o: [
+        { t: '404 号室の扉の下に差し込む', e: {}, f: 'k2', r: '差し込んだ瞬間、扉の向こうで誰かが「ありがとう」と言った気がした。' },
+        { t: '郵便局に返す', e: {}, r: '年賀状は「あて所に尋ねあたりません」の判を押されて戻っていった。' },
+        { t: '捨てる', e: { ka: -1 }, r: 'その夜、管理人室の電話が一度だけ鳴った。' } ] },
+      { m: 12, t: 'クリスマスの飾り', x: '鈴木家の子どもたちが、中庭の木に飾りをつけたいと言っている。', need: '!k1', o: [
+        { t: '電飾を買ってあげる（1 万円）', e: { su: 2, ta: 1, money: -10000 }, r: '中庭がきらきらした。' },
+        { t: '折り紙の飾りならいい', e: { su: 1 }, r: '手作りの星が木にぶら下がった。' },
+        { t: '断る', e: { su: -2 }, r: '子どもたちはしょんぼりした。' } ] },
+      { m: 1, t: '雪かき', x: '朝起きたら大雪。中庭も階段も真っ白だ。', o: [
+        { t: '朝いちばんにひとりで雪かき', e: { ta: 2, su: 1, ka: 1 }, r: '田中さんが「転ばずにすんだ」と喜んでいた。' },
+        { t: '佐藤くんに手伝ってもらう', e: { sa: 1, ta: 1 }, r: '佐藤くんは意外と力持ちだった。' },
+        { t: '溶けるのを待つ', e: { ta: -2, su: -1 }, r: '昼過ぎまで誰も外に出られなかった。' } ] },
+      { m: 1, t: '会長の新年会', x: '会長が集会所で新年会を開くと言っている。費用を団地の予算から出してほしいそうだ。', o: [
+        { t: '出す（2 万円）', e: { ka: 3, sa: 1, money: -20000 }, r: 'カラオケ大会になった。' },
+        { t: '半分だけ出す（1 万円）', e: { ka: 1, money: -10000 }, r: '手作りの料理がたくさん並んだ。' },
+        { t: '会費制にしてもらう', e: { ka: -2, ta: 1 }, r: '会長は不満げだったが、参加者は多かった。' } ] },
+      { m: 2, t: '水道管の凍結', x: '寒波で、101 の田中さんの部屋の水道管が凍って水が出ない。', o: [
+        { t: 'お湯をかけて溶かしに行く', e: { ta: 3 }, r: '30 分で水が出た。田中さんは手を握ってお礼を言った。' },
+        { t: '業者を呼ぶ（1 万 5 千円）', e: { ta: 1, money: -15000 }, r: '夕方に直った。' },
+        { t: '自然に溶けるのを待ってもらう', e: { ta: -3 }, r: '田中さんは一日中水を我慢した。', bad: 'diy' } ] },
+      { m: 2, t: '節分', x: '鈴木家の子どもたちが「管理人さんに鬼をやってほしい」と言ってきた。', o: [
+        { t: '本気で鬼をやる', e: { su: 3, ta: -1 }, r: '豆が痛かった。子どもたちは大喜びだった。' },
+        { t: '鬼のお面だけ貸す', e: { su: 1 }, r: 'お父さんが鬼をやったらしい。' },
+        { t: '中庭で豆まきは禁止', e: { su: -2, ka: 1 }, r: '豆の掃除はしなくてすんだ。' } ] },
+      { m: 3, t: '引っ越していく人', x: '年度末。誰かが引っ越しを考えているという噂がある。', o: [
+        { t: '気になる人の話を聞きに回る', e: { ta: 1, su: 1, sa: 1, ya: 1, ka: 1 }, r: 'みんな少しずつ、この 1 年のことを話してくれた。' },
+        { t: '送別会を準備する（1 万円）', e: { ka: 1, su: 1, money: -10000 }, r: '集会所に寄せ書きが飾られた。' },
+        { t: '何もしない', e: {}, r: '静かに季節が変わっていく。' } ] },
+      { m: 3, t: '404 号室の扉', x: '最後の見回り。404 号室の扉が、ほんの少しだけ開いている。中から、古いラジオの音が聞こえる。', need: 'k2', o: [
+        { t: '中に入る', e: {}, f: 'k3', r: '部屋の中には誰もいなかった。机の上に、この 1 年の管理日誌と同じ字で書かれたノートが置いてあった。' },
+        { t: '扉をそっと閉める', e: {}, r: '扉はかちりと閉まった。それから物音はしなくなった。' },
+        { t: '「お世話になりました」と声をかける', e: {}, f: 'k3b', r: 'ラジオの音が止み、「こちらこそ」と声がした。' } ] },
+    ];
+    const ENDINGS = {
+      best: { t: '住みたい団地', b: '1 年がたち、空き部屋の問い合わせが何件も来た。中庭では今日も誰かが話している。' },
+      good: { t: 'あたたかい団地', b: '大きな事件もなく、1 年が過ぎた。会えば誰かがあいさつしてくれる。' },
+      poor: { t: 'お金のない団地', b: 'みんなに喜ばれたが、予算はほとんど残らなかった。来年の修繕費をどうするか、会長と頭を抱えている。' },
+      cold: { t: 'よそよそしい団地', b: '住人どうしのあいさつが減った。管理人室を訪ねる人も少ない。' },
+      empty: { t: '空き部屋だらけ', b: '年度末、何組かが引っ越していった。郵便受けの名札が、ひとつ、またひとつ外されていく。' },
+      room404: { t: '404 号室の住人', b: 'ノートの最後のページには、来年の日付と、あなたの名前が書いてあった。次の 4 月から、404 号室の明かりがつくようになった。' },
+      thanks404: { t: 'こちらこそ', b: 'それから毎年 3 月になると、管理人室のポストに差出人のない手紙が届く。「今年もお世話になりました」。' },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    let s, queue = [], cur = null;
+    const fresh = () => ({ i: 0, money: 100000, a: { ta: 5, su: 5, sa: 5, ya: 5, ka: 5 }, flags: [], picks: [] });
+    const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    const yen = (n) => `${Math.round(n).toLocaleString('ja-JP')}円`;
+    const MONTHS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3];
+
+    // two events per month, honoring flag requirements
+    function buildQueue() {
+      const out = [];
+      for (const m of MONTHS) {
+        const cands = EVENTS.filter((e) => e.m === m && (!e.need || (e.need.startsWith('!') ? !s.flags.includes(e.need.slice(1)) : s.flags.includes(e.need))));
+        out.push(...cands.slice(0, 2));
+      }
+      return out;
+    }
+
+    function drawRes(delta = {}) {
+      $('res').innerHTML = PEOPLE.map((p) => {
+        const v = s.a[p.k], dv = delta[p.k];
+        return `<div>${p.name.split(' ')[1]}<br><span class="muted">${p.note}</span>${dv ? `<br><span class="delta${dv < 0 ? ' neg' : ''}">${dv > 0 ? '+' : ''}${dv}</span>` : ''}<i><b style="width:${v * 10}%"></b></i></div>`;
+      }).join('');
+      $('money').textContent = yen(s.money);
+    }
+
+    function show() {
+      queue = buildQueue();
+      if (s.i >= queue.length) { finish(); return; }
+      cur = queue[s.i];
+      $('month').textContent = cur.m; $('nth').textContent = (s.i % 2) + 1;
+      $('title').textContent = cur.t; $('text').textContent = cur.x;
+      $('after').classList.add('hidden'); $('next').classList.add('hidden'); $('opts').classList.remove('hidden');
+      $('opts').innerHTML = '';
+      cur.o.forEach((o, k) => {
+        const b = document.createElement('button');
+        b.innerHTML = o.t;
+        b.addEventListener('click', () => choose(k));
+        $('opts').appendChild(b);
+      });
+      drawRes();
+    }
+
+    function choose(k) {
+      const o = cur.o[k];
+      const delta = {};
+      for (const [key, v] of Object.entries(o.e)) {
+        if (key === 'money') s.money += v;
+        else { s.a[key] = Math.max(0, Math.min(10, s.a[key] + v)); delta[key] = v; }
+      }
+      let extra = '';
+      // delayed consequences of earlier choices
+      if (o.bad && s.flags.includes(o.bad)) {
+        if (o.bad === 'pole') { s.a.su = Math.max(0, s.a.su - 2); s.money -= 15000; delta.su = (delta.su || 0) - 2; extra = '<br><b>春に「様子を見た」鯉のぼりのポールが倒れ、車をへこませた（−1 万 5 千円）。</b>'; }
+        if (o.bad === 'diy') { s.a.ka = Math.max(0, s.a.ka - 2); s.money -= 20000; delta.ka = (delta.ka || 0) - 2; extra = '<br><b>梅雨に自分で直した屋上から、また水がもれた（−2 万円）。</b>'; }
+      }
+      if (o.bonus && s.flags.includes(o.bonus)) { extra = '<br><b>貼り紙のそばに、ねこの写真が何枚も貼られていた。誰かがねこの味方をしている。</b>'; s.a.ya = Math.min(10, s.a.ya + 2); delta.ya = (delta.ya || 0) + 2; }
+      if (o.f) s.flags.push(o.f);
+      s.picks.push(k);
+      s.i++;
+      vibrate(10);
+      persist();
+      $('opts').classList.add('hidden');
+      $('after').innerHTML = `${o.r}${extra}${o.e.money ? `<br><span class="muted">予算 ${o.e.money > 0 ? '+' : ''}${yen(o.e.money)}</span>` : ''}`;
+      $('after').classList.remove('hidden'); $('next').classList.remove('hidden');
+      drawRes(delta);
+    }
+
+    function finish() {
+      localStorage.removeItem(SAVE_KEY);
+      const vals = Object.values(s.a);
+      const avg = vals.reduce((t, v) => t + v, 0) / vals.length;
+      const low = vals.filter((v) => v <= 2).length;
+      const key = s.flags.includes('k3') ? 'room404' : s.flags.includes('k3b') ? 'thanks404'
+        : low >= 2 ? 'empty' : avg >= 7.5 && s.money >= 30000 ? 'best' : avg >= 6 && s.money < 20000 ? 'poor' : avg >= 5.5 ? 'good' : 'cold';
+      const seen = (() => { try { return JSON.parse(localStorage.getItem(END_KEY)) || []; } catch { return []; } })();
+      if (!seen.includes(key)) { seen.push(key); localStorage.setItem(END_KEY, JSON.stringify(seen)); }
+      const end = ENDINGS[key];
+      recordPlay(ID, { mode: 'free', score: seen.length });
+      $('title').textContent = `1 年後: ${end.t}`; $('text').textContent = end.b;
+      $('opts').classList.add('hidden'); $('after').classList.add('hidden'); $('next').classList.add('hidden');
+      drawRes();
+      const hearts = PEOPLE.map((p) => (s.a[p.k] >= 7 ? '😊' : s.a[p.k] >= 4 ? '😐' : '😠')).join('');
+      showResult({
+        title: end.t,
+        score: `好感度 平均 ${avg.toFixed(1)}`,
+        sub: `予算 ${yen(s.money)} ・ 見つけた結末 ${seen.length} / ${Object.keys(ENDINGS).length}`,
+        shareText: `Gamuni ${NAME}\n🏢 結末「${end.t}」\n住人 ${hearts} ・ 予算 ${yen(s.money)}\n結末 ${seen.length}/${Object.keys(ENDINGS).length}`,
+        onRetry: () => { s = fresh(); persist(); show(); },
+      });
+    }
+
+    $('next').addEventListener('click', show);
+    function boot() {
+      try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { s = null; }
+      if (!s) s = fresh();
+      show();
+    }
+    window.__game = { get s() { return s; }, get cur() { return cur; }, choose, show };
+    initShell({ onModeChange: () => boot() });
+    registerSW();
+  </script>
+</body>
+</html>

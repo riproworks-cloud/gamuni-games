@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>夜中のポテチ - Gamuni Games</title>
+  <meta name="description" content="午前2時、家族のいびきの間だけ長押しでポテチを食べる。静かなときに音を立てると起きる。60秒で何枚食べられるか。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/yonaka-potechi/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/yonaka-potechi/">
+  <meta property="og:title" content="夜中のポテチ - Gamuni Games">
+  <meta property="og:description" content="午前2時、となりで家族が寝ている。いびきの間だけ長押しでポテチを食べる。60秒で何枚いける？">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/yonaka-potechi.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    .count { font-size: 1.6rem; font-weight: 700; margin: 2px 0 4px; }
+    #room { width: min(92vw, 380px); aspect-ratio: 3 / 4; max-height: 56vh; touch-action: none; border-radius: var(--radius-s); background: #141a33; display: block; }
+    .hold {
+      width: min(92vw, 380px); margin-top: 8px; padding: 16px 0; font-size: 1.1rem; font-weight: 700;
+      border-radius: var(--radius-s); border: none; background: #e9b93f; color: #3b2a05; cursor: pointer;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    .hold.is-down { background: #c9951d; transform: translateY(2px); }
+    .hold:disabled { opacity: .5; }
+  </style>
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">夜中のポテチ</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="info"><span>のこり <b class="num" id="time">60.0</b> 秒</span><span>ふくろの中 <b class="num" id="left">30</b> 枚</span></div>
+      <p class="count num" id="count">0 枚</p>
+      <canvas id="room" width="360" height="480" aria-label="寝ている家族とポテチの袋"></canvas>
+      <button class="hold" id="hold" type="button">長押しで食べる</button>
+    </main>
+    <p class="game-hint" id="hint">いびき「ぐおー」の間だけ押そう</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>午前 2 時。となりで家族が寝ています。お腹がすいたので、ポテチをこっそり食べます。</p>
+      <p>ボタン（または画面）を押している間だけ、袋を開けたり、1 枚ずつ食べたりできます。押している間は音が出ます。</p>
+      <p>いびき「ぐおー」や寝返りの間は、音がかき消されて安全。「すー」は少し危なく、息が止まった静かなときと寝言のときはとても危険です。</p>
+      <p>起きそう度が 100% になると見つかって終わり。60 秒で何枚食べられるかを競います。最初に押したときから時間が進みます。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'yonaka-potechi';
+    const NAME = '夜中のポテチ';
+    const LIMIT = 60;          // seconds
+    const BAG = 30;            // chips in the bag
+    const OPEN_TIME = 1.6;     // seconds of holding to open the bag
+    const CHIP_TIME = 0.9;     // seconds of holding per chip
+    const CALM = 14;           // danger drop per second while not holding
+
+    // Sleeper states. risk = danger gained per second of holding.
+    const STATES = {
+      inhale: { text: 'すー…', risk: 32, color: '#9fb4d9' },
+      snore:  { text: 'ぐおー…', risk: 0, color: '#8fd19e' },
+      pause:  { text: '……', risk: 75, color: '#e0a04a' },
+      mumble: { text: 'むにゃ…', risk: 130, color: '#e46a5a' },
+      turn:   { text: 'ごろん', risk: 0, color: '#8fd19e' },
+    };
+
+    const cv = document.getElementById('room');
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const $time = document.getElementById('time');
+    const $left = document.getElementById('left');
+    const $count = document.getElementById('count');
+    const $hint = document.getElementById('hint');
+    const $hold = document.getElementById('hold');
+
+    let state, stateLeft, queue, t, started, over, holding, opened, openProg, chipProg, eaten, danger, maxDanger, segMax, raf, last, crunch, safeChips;
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    // Breathing loop: inhale -> snore, sometimes a silent pause or a mumble in between. Snores shorten over time.
+    function nextState() {
+      if (!queue.length) {
+        const k = Math.min(1, t / LIMIT);
+        queue.push(['inhale', rand(0.8, 1.6)]);
+        const r = Math.random();
+        if (r < 0.18 + k * 0.12) queue.push(['pause', rand(0.6, 1.4)]);
+        else if (r < 0.26 + k * 0.14) queue.push(['mumble', rand(0.8, 1.3)]);
+        queue.push(Math.random() < 0.08 ? ['turn', rand(1.0, 1.5)] : ['snore', rand(1.0, 2.0) * (1 - k * 0.35)]);
+      }
+      [state, stateLeft] = queue.shift();
+    }
+
+    function reset() {
+      cancelAnimationFrame(raf);
+      queue = []; t = 0; started = false; over = false; holding = false; opened = false;
+      openProg = 0; chipProg = 0; eaten = 0; danger = 0; maxDanger = 0; segMax = [0, 0, 0, 0, 0]; crunch = 0; safeChips = 0;
+      state = 'snore'; stateLeft = 1.5;
+      $hold.disabled = false; $hold.classList.remove('is-down');
+      $hold.textContent = '長押しで袋を開ける';
+      $hint.textContent = 'いびき「ぐおー」の間だけ押そう';
+      updateHud(); draw();
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+
+    function updateHud() {
+      $time.textContent = Math.max(0, LIMIT - t).toFixed(1);
+      $left.textContent = BAG - eaten;
+      $count.textContent = `${eaten} 枚`;
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (started && !over) step(dt);
+      if (crunch > 0) crunch = Math.max(0, crunch - dt * 3);
+      draw();
+      if (!over) raf = requestAnimationFrame(loop);
+    }
+
+    function step(dt) {
+      t += dt;
+      stateLeft -= dt;
+      if (stateLeft <= 0) nextState();
+      if (holding) {
+        const s = STATES[state];
+        // Opening the bag is louder than eating.
+        danger += s.risk * (opened ? 1 : 1.6) * dt;
+        if (!opened) {
+          openProg += dt / OPEN_TIME;
+          if (openProg >= 1) { opened = true; $hold.textContent = '長押しで食べる'; vibrate(20); }
+        } else {
+          chipProg += dt / CHIP_TIME;
+          if (chipProg >= 1) {
+            chipProg = 0; eaten++; crunch = 1; vibrate(8);
+            if (s.risk === 0) safeChips++;
+            if (eaten >= BAG) { danger = Math.min(danger, 99); updateHud(); return finish('empty'); }
+          }
+        }
+      } else {
+        danger = Math.max(0, danger - CALM * dt);
+      }
+      maxDanger = Math.max(maxDanger, danger);
+      const seg = Math.min(4, Math.floor((t / LIMIT) * 5));
+      segMax[seg] = Math.max(segMax[seg], Math.min(100, danger));
+      if (danger >= 100) { danger = 100; updateHud(); return finish('woke'); }
+      if (t >= LIMIT) { t = LIMIT; updateHud(); return finish('time'); }
+      updateHud();
+      $hint.textContent = danger > 75 ? '起きそう！手を止めて！' : STATES[state].risk === 0 ? '今なら音が消える' : state === 'inhale' ? 'すー…少し危ない' : 'しーっ！';
+    }
+
+    function press(e) {
+      if (over) return;
+      e?.preventDefault?.();
+      if (!started) { started = true; last = performance.now(); }
+      holding = true; $hold.classList.add('is-down');
+    }
+    function release() { holding = false; $hold.classList.remove('is-down'); }
+
+    $hold.addEventListener('pointerdown', (e) => { $hold.setPointerCapture?.(e.pointerId); press(e); });
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture?.(e.pointerId); press(e); });
+    for (const el of [$hold, cv]) for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, release);
+    $hold.addEventListener('contextmenu', (e) => e.preventDefault());
+    addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat && !document.querySelector('dialog[open]')) { e.preventDefault(); press(); } });
+    addEventListener('keyup', (e) => { if (e.key === ' ') release(); });
+    addEventListener('blur', release);
+
+    // ---------- drawing ----------
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      // Room
+      ctx.fillStyle = '#141a33'; ctx.fillRect(0, 0, W, H);
+      // Window with moon
+      ctx.fillStyle = '#25305a'; ctx.fillRect(230, 26, 100, 80);
+      ctx.fillStyle = '#f3e9b5'; ctx.beginPath(); ctx.arc(300, 52, 14, 0, 7); ctx.fill();
+      ctx.fillStyle = '#25305a'; ctx.beginPath(); ctx.arc(306, 47, 12, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#3b4775'; ctx.lineWidth = 4; ctx.strokeRect(230, 26, 100, 80);
+      ctx.beginPath(); ctx.moveTo(280, 26); ctx.lineTo(280, 106); ctx.stroke();
+      // Clock
+      ctx.fillStyle = '#9aa6cc'; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('2:0' + Math.min(9, Math.floor(t / 7)), 24, 40);
+
+      drawSleeper();
+      drawBubble();
+      drawDanger();
+      drawBag();
+    }
+
+    function drawSleeper() {
+      // Futon
+      ctx.fillStyle = '#3a4a7a'; roundRect(30, 170, 300, 120, 20); ctx.fill();
+      ctx.fillStyle = '#4d5f96'; roundRect(30, 200, 300, 90, 20); ctx.fill();
+      // Pillow
+      ctx.fillStyle = '#d9dce8'; roundRect(48, 150, 110, 48, 18); ctx.fill();
+      // Head (bobs with breathing)
+      const bob = state === 'inhale' ? -2 : state === 'snore' ? 2 : 0;
+      const turn = state === 'turn' ? Math.sin(t * 8) * 6 : 0;
+      ctx.fillStyle = '#f0c9a0'; ctx.beginPath(); ctx.arc(103 + turn, 168 + bob, 30, 0, 7); ctx.fill();
+      ctx.fillStyle = '#2b2320'; ctx.beginPath(); ctx.arc(103 + turn, 160 + bob, 30, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+      // Eyes: closed lines, open up as danger grows
+      const open = danger > 90 ? 6 : danger > 70 ? 3 : 0;
+      ctx.strokeStyle = '#2b2320'; ctx.fillStyle = '#2b2320'; ctx.lineWidth = 3;
+      for (const ex of [91, 115]) {
+        if (open) { ctx.beginPath(); ctx.ellipse(ex + turn, 172 + bob, 4, open, 0, 0, 7); ctx.fill(); }
+        else { ctx.beginPath(); ctx.moveTo(ex - 6 + turn, 172 + bob); ctx.lineTo(ex + 6 + turn, 172 + bob); ctx.stroke(); }
+      }
+      // Mouth
+      ctx.beginPath();
+      if (state === 'snore') ctx.ellipse(103 + turn, 186 + bob, 6, 5, 0, 0, 7); else ctx.ellipse(103 + turn, 186 + bob, 4, 1.5, 0, 0, 7);
+      ctx.fill();
+      // Zzz while snoring
+      if (state === 'snore' || state === 'turn') {
+        ctx.fillStyle = 'rgba(200,215,255,.6)'; ctx.font = 'bold 18px system-ui, sans-serif';
+        const z = (t * 1.5) % 1;
+        ctx.fillText('z', 140, 140 - z * 20); ctx.font = 'bold 13px system-ui, sans-serif'; ctx.fillText('z', 152, 124 - z * 16);
+      }
+    }
+
+    function drawBubble() {
+      const s = STATES[state];
+      const shake = state === 'snore' ? Math.sin(t * 40) * 1.5 : 0;
+      ctx.fillStyle = s.color;
+      roundRect(150 + shake, 112, 150, 44, 22); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(160, 146); ctx.lineTo(140, 160); ctx.lineTo(176, 150); ctx.fill();
+      ctx.fillStyle = '#1b1f2e'; ctx.font = 'bold 22px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(s.text, 225 + shake, 142);
+      // Remaining time of this breath as a thin bar
+      ctx.textAlign = 'left';
+    }
+
+    function drawDanger() {
+      const x = 30, y = 304, w = 300, h = 14;
+      ctx.fillStyle = '#c9cfe6'; ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText(`起きそう度 ${Math.floor(danger)}%`, x, y - 4);
+      ctx.fillStyle = '#2a3156'; roundRect(x, y, w, h, 7); ctx.fill();
+      ctx.fillStyle = danger > 75 ? '#e46a5a' : danger > 45 ? '#e0a04a' : '#8fd19e';
+      if (danger > 0) { roundRect(x, y, Math.max(h, (w * danger) / 100), h, 7); ctx.fill(); }
+    }
+
+    function drawBag() {
+      const cx = 180, by = 360;
+      const wob = holding ? Math.sin(t * 50) * 2 : 0;
+      // Bag
+      ctx.save(); ctx.translate(cx + wob, by);
+      ctx.fillStyle = '#e9b93f';
+      ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(70, 0); ctx.lineTo(62, 100); ctx.lineTo(-62, 100); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#c23b22'; ctx.fillRect(-62, 34, 124, 30);
+      ctx.fillStyle = '#fff6d8'; ctx.font = 'bold 18px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('うすしお', 0, 56);
+      // Top seal: zigzag until opened, then an opening that widens with progress
+      ctx.fillStyle = '#d4a52c';
+      if (!opened) {
+        ctx.beginPath(); ctx.moveTo(-70, 0);
+        for (let i = 0; i <= 14; i++) ctx.lineTo(-70 + i * 10, i % 2 ? -8 : 0);
+        ctx.lineTo(70, 0); ctx.fill();
+        // Tear progress
+        if (openProg > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-70, 6); ctx.lineTo(-70 + 140 * openProg, 6); ctx.stroke(); }
+      } else {
+        ctx.fillStyle = '#3d2c08'; ctx.beginPath(); ctx.ellipse(0, 2, 60, 10, 0, 0, 7); ctx.fill();
+        // Chip being lifted
+        if (chipProg > 0 && eaten < BAG) {
+          ctx.fillStyle = '#f7d77a'; ctx.beginPath(); ctx.ellipse(0, -10 - chipProg * 50, 16, 11, 0.3, 0, 7); ctx.fill();
+        }
+      }
+      ctx.restore();
+      // Crunch text
+      if (crunch > 0) {
+        ctx.globalAlpha = crunch; ctx.fillStyle = '#fff'; ctx.font = 'bold 24px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('パリッ', cx + 92, by - 10 - (1 - crunch) * 20); ctx.globalAlpha = 1;
+      }
+      ctx.textAlign = 'left';
+      if (!started) {
+        ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 15px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('押すとスタート', W / 2, 341); ctx.textAlign = 'left';
+      }
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    // ---------- result ----------
+    function finish(why) {
+      over = true; release(); $hold.disabled = true;
+      cancelAnimationFrame(raf); draw();
+      vibrate(why === 'woke' ? [60, 40, 60] : [20, 40, 20]);
+      const rec = recordPlay(ID, { mode: 'free', score: eaten, detail: { why, maxDanger: Math.round(maxDanger) } });
+      const title = why === 'woke' ? (eaten >= 15 ? '欲ばりすぎた' : '現行犯')
+        : !opened ? '袋すら開かない'
+        : eaten >= BAG ? '一袋完食'
+        : eaten >= 20 ? '夜食の達人'
+        : eaten >= 12 ? 'こっそり上手'
+        : eaten >= 5 ? '小腹は満たされず'
+        : 'ひと口だけ';
+      const face = (d) => (d < 30 ? '😴' : d < 60 ? '😪' : d < 90 ? '😳' : '😡');
+      // Only the 12-second segments the night actually reached.
+      const trace = segMax.slice(0, Math.min(4, Math.floor((t / LIMIT) * 5)) + 1).map(face).join('');
+      const lead = why === 'woke' ? `${t.toFixed(1)} 秒で見つかった` : why === 'empty' ? `${t.toFixed(1)} 秒で完食` : '60 秒たった';
+      showResult({
+        title,
+        score: `${eaten} 枚`,
+        sub: `${lead} ・ いびき中に食べた ${safeChips} 枚` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best} 枚`),
+        shareText: `Gamuni ${NAME}\n🥔 ${eaten} 枚（${lead}）\n${trace}\n${title}`,
+        onRetry: reset,
+      });
+    }
+
+    initShell({ onModeChange: () => reset() });
+    registerSW();
+  </script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gamuni Games - 目と頭のケアと、すぐ遊べるゲーム</title>
+  <meta name="description" content="ガボールパッチや目のストレッチなど目と頭のケアと、すぐ終わるパズルやおバカなゲーム。スマホで片手で遊べます。">
+  <meta name="theme-color" content="#13111b">
+  <meta name="color-scheme" content="dark">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/">
+  <meta property="og:title" content="Gamuni Games">
+  <meta property="og:description" content="ガボールパッチや目のストレッチなど目と頭のケアと、すぐ終わるパズルやおバカなゲーム。スマホで片手で遊べます。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/site.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icon-180.png">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="assets/css/base.css">
+</head>
+<body>
+  <nav class="tabbar" aria-label="メニュー">
+    <a href="#top" aria-current="page">きょう</a>
+    <a href="#games">ゲーム一覧</a>
+    <a href="#favorites">お気に入り</a>
+  </nav>
+
+  <div class="portal">
+    <header class="portal-header" id="top">
+      <h1 class="logo"><span class="logo__seal" aria-hidden="true">遊</span>Gamuni<span class="logo__games">Games</span></h1>
+      <p class="tagline">目と頭のケアと、すぐ遊べるゲーム</p>
+    </header>
+    <p class="greeting" id="greeting"></p>
+
+
+    <!-- Today's picks: large cards that rotate daily (no popularity data, so no ranking). -->
+    <section class="section pickup" aria-labelledby="pickup-title">
+      <h2 class="section-title" id="pickup-title"><span>今日のピックアップ</span></h2>
+      <div class="pickup__row" id="pickup"></div>
+    </section>
+
+    <!-- Newest games by the registry's added date. -->
+    <section class="section" id="new" aria-labelledby="new-title">
+      <h2 class="section-title" id="new-title"><span>新着</span></h2>
+      <div class="new-row" id="new-list"></div>
+    </section>
+
+
+    <section class="stamp-card" id="notebook" aria-label="この 7 日の記録" data-cat="care">
+      <div class="stamp-card__head">
+        <span class="muted">この 7 日</span>
+        <span class="muted">連続 <span class="stamp-card__streak num" id="streak">0</span> 日</span>
+      </div>
+      <div class="stamp-row" id="stamps"></div>
+      <p class="muted" id="today-progress" style="margin:8px 0 0;font-size:.85rem"></p>
+    </section>
+
+    <div class="ad-slot" data-ad-slot="portal-top"></div>
+
+    <!-- Game list: genre chips filter the tile grid; #care, #deep ... and #favorites open a genre. -->
+    <section class="section" id="games" aria-labelledby="games-title">
+      <h2 class="section-title" id="games-title"><span>ゲーム一覧</span></h2>
+      <nav class="genre-chips" id="genre-chips" aria-label="ジャンル"></nav>
+      <div id="shelves"></div>
+    </section>
+
+    <div class="ad-slot" data-ad-slot="portal-bottom"></div>
+
+    <footer class="portal-footer muted">
+      <p>記録はこの端末の中だけに保存されます。</p>
+      <p class="note">まいにちケアは気分転換のためのゲームで、医療効果を保証するものではありません。</p>
+      <p><a href="about.html">このサイトについて</a></p>
+    </footer>
+  </div>
+
+  <script type="module">
+    import { GAMES, CATEGORIES } from './games/registry.js';
+    import { todayKey, addDays, dayNumber, getDaily, playedDays, streak, getFavorites, toggleFavorite, toast, registerSW } from './assets/js/core.js';
+    import './assets/js/ads.js';
+
+    const today = todayKey();
+    const h = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Tokyo' }));
+    const hello = h < 5 ? 'こんばんは' : h < 11 ? 'おはようございます' : h < 18 ? 'こんにちは' : 'こんばんは';
+    const greet = document.getElementById('greeting');
+    // Date heading; the greeting moves to the small line.
+    const DOW = '日月火水木金土';
+    const dowOf = (k) => DOW[new Date(k + 'T00:00:00').getDay()];
+    greet.textContent = `${Number(today.slice(5, 7))}月${Number(today.slice(8))}日`;
+    const dow = document.createElement('span');
+    dow.className = 'dow';
+    dow.textContent = `${dowOf(today)}曜日`;
+    const sub = document.createElement('small');
+    sub.textContent = `${hello}。`;
+    greet.append(dow, sub);
+
+    document.getElementById('streak').textContent = streak();
+
+    // Last 7 days as stamps.
+    const days = playedDays();
+    const stamps = document.getElementById('stamps');
+    for (let i = 6; i >= 0; i--) {
+      const k = addDays(today, -i);
+      const el = document.createElement('div');
+      el.className = 'stamp' + (days.has(k) ? ' is-on' : '') + (i === 0 ? ' is-today' : '');
+      el.innerHTML = '<span class="dow"></span>';
+      el.firstChild.textContent = dowOf(k);
+      el.append(String(Number(k.slice(8))));
+      el.title = k + (days.has(k) ? '（済）' : '');
+      stamps.append(el);
+    }
+
+    const favs = getFavorites();
+
+    const shortName = (info) => info.name.replace(/（.*）/, '');
+    const isOpen = (g) => g.status !== 'soon' && g.status !== 'plan';
+
+    // Screenshot (tools/capture-shots.mjs) with the kanji seal on its corner; games without a shot show the seal alone.
+    function thumb(g, cls) {
+      const box = document.createElement('div');
+      box.className = cls;
+      box.setAttribute('aria-hidden', 'true');
+      const seal = document.createElement('span');
+      seal.className = 'game-card__seal';
+      seal.textContent = g.mark ?? g.icon;
+      box.append(seal);
+      if (isOpen(g) && g.shot !== false) {
+        const img = new Image();
+        img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        img.width = 180; img.height = 225;
+        img.onerror = () => { img.remove(); box.classList.add('is-seal-only'); };
+        img.src = `assets/img/shots/${g.id}.webp`;
+        box.prepend(img);
+      } else box.classList.add('is-seal-only');
+      return box;
+    }
+
+    // Game tile: picture first, then name, a two-line description and tags.
+    function card(g) {
+      const played = getDaily(g.id) != null;
+      const soon = !isOpen(g);
+      const el = document.createElement('article');
+      el.className = 'game-card' + (soon ? ' is-soon' : '');
+      el.dataset.cat = g.category;
+      // Only daily items get a status mark (notebook function); no generic "play" button.
+      const badge = g.status === 'soon' ? '<span class="badge badge--soon">準備中</span>'
+        : g.status === 'plan' ? '<span class="badge badge--soon">企画中</span>'
+        : (g.category === 'care' || g.category === 'daily')
+          ? `<span class="badge ${played ? 'badge--done' : 'badge--todo'}">${played ? '済' : 'まだ'}</span>`
+          : '';
+      el.innerHTML = `
+        <p class="game-card__name">${soon ? '<span></span>' : '<a class="game-card__link"></a>'}</p>
+        <p class="game-card__desc"></p>
+        <div class="game-card__meta"><span class="game-card__tags"></span>${badge}</div>
+        <button class="fav-btn" type="button"></button>`;
+      el.prepend(thumb(g, 'game-card__thumb'));
+      const name = el.querySelector('.game-card__name > *');
+      name.textContent = g.name;
+      if (!soon) name.href = `games/${g.id}/`;
+      el.querySelector('.game-card__desc').textContent = g.desc;
+      const tags = el.querySelector('.game-card__tags');
+      // 'AI試作' is our own "not yet played by a person" mark, not something to show players.
+      g.tags.filter((t) => t !== 'AI試作').forEach((t) => { const sp = document.createElement('span'); sp.className = 'tag'; sp.textContent = t; tags.append(sp); });
+      const fav = el.querySelector('.fav-btn');
+      const isFav = favs.has(g.id);
+      fav.textContent = isFav ? '★' : '☆';
+      fav.setAttribute('aria-pressed', String(isFav));
+      fav.setAttribute('aria-label', `${g.name}をお気に入り${isFav ? 'から外す' : 'に追加'}`);
+      fav.addEventListener('click', () => {
+        const on = toggleFavorite(g.id);
+        on ? favs.add(g.id) : favs.delete(g.id);
+        toast(on ? `★ ${g.name} をお気に入りに追加` : `${g.name} をお気に入りから外しました`);
+        renderShelves();
+      });
+      return { el, played };
+    }
+
+    function shelf(id, cat, info, list, emptyText, upcoming = []) {
+      const sec = document.createElement('section');
+      sec.className = 'section';
+      sec.id = id;
+      if (cat) sec.dataset.cat = cat;
+      sec.innerHTML = '<h3 class="shelf-title"><span></span></h3><p class="section-lead"></p><div class="game-grid"></div>';
+      sec.querySelector('.shelf-title > span').append(info.name);
+      sec.querySelector('.section-lead').textContent = info.lead;
+      const grid = sec.querySelector('.game-grid');
+      const cards = list.map(card);
+      cards.forEach((c) => grid.append(c.el));
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-shelf';
+        empty.textContent = emptyText;
+        grid.replaceWith(empty);
+      }
+      // Unfinished titles are one quiet line, not greyed-out cards.
+      if (upcoming.length) {
+        const p = document.createElement('p');
+        p.className = 'upcoming';
+        p.textContent = `準備中: ${upcoming.map((g) => g.name).join('、')}`;
+        sec.append(p);
+      }
+      return { sec, cards };
+    }
+
+    // Today's picks: a fixed shuffle of the playable games, five at a time, moving on each day.
+    const hash = (t) => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+    function renderPickup() {
+      const pool = GAMES.filter((g) => isOpen(g) && g.shot !== false).sort((a, b) => hash(a.id) - hash(b.id));
+      const start = ((dayNumber(today) % pool.length) + pool.length) % pool.length;
+      const picks = Array.from({ length: Math.min(5, pool.length) }, (_, i) => pool[(start + i * 3) % pool.length]);
+      document.getElementById('pickup').replaceChildren(...picks.map((g) => {
+        const a = document.createElement('a');
+        a.className = 'pickup__item';
+        a.href = `games/${g.id}/`;
+        a.dataset.cat = g.category;
+        a.innerHTML = '<div class="pickup__text"><span class="pickup__cat"></span><b class="pickup__name"></b><span class="pickup__desc"></span><span class="pickup__go">遊ぶ</span></div>';
+        a.prepend(thumb(g, 'game-card__thumb pickup__thumb'));
+        a.querySelector('.pickup__cat').textContent = shortName(CATEGORIES[g.category]);
+        a.querySelector('.pickup__name').textContent = g.name;
+        a.querySelector('.pickup__desc').textContent = g.desc;
+        return a;
+      }));
+    }
+
+    // Newest first by `added`; same-day games keep registry order, later entries counting as newer.
+    function renderNew() {
+      const list = GAMES.map((g, i) => [g, i]).filter(([g]) => isOpen(g) && g.added)
+        .sort((a, b) => b[0].added.localeCompare(a[0].added) || b[1] - a[1]).slice(0, 8).map(([g]) => g);
+      document.getElementById('new-list').replaceChildren(...list.map((g) => {
+        const a = document.createElement('a');
+        a.className = 'new-item';
+        a.href = `games/${g.id}/`;
+        a.dataset.cat = g.category;
+        a.innerHTML = '<b class="new-item__name"></b><span class="new-item__meta"></span>';
+        a.prepend(thumb(g, 'game-card__thumb'));
+        a.querySelector('.new-item__name').textContent = g.name;
+        a.querySelector('.new-item__meta').textContent = `${Number(g.added.slice(5, 7))}月${Number(g.added.slice(8))}日 追加`;
+        return a;
+      }));
+    }
+
+    // Genre chips. The filter lives in the URL hash so game pages can link back to their genre.
+    const FILTERS = [['all', 'すべて'], ...Object.entries(CATEGORIES).map(([c, info]) => [c, shortName(info)]), ['favorites', 'お気に入り']];
+    const filterFromHash = () => { const h = location.hash.slice(1); return FILTERS.some(([k]) => k === h) ? h : 'all'; };
+    let filter = filterFromHash();
+    const chips = document.getElementById('genre-chips');
+    chips.replaceChildren(...FILTERS.map(([k, label]) => {
+      const a = document.createElement('a');
+      a.href = '#' + k;
+      a.dataset.filter = k;
+      a.textContent = label;
+      if (k !== 'all' && k !== 'favorites') a.dataset.cat = k;
+      return a;
+    }));
+
+    const shelves = document.getElementById('shelves');
+    function renderShelves() {
+      shelves.replaceChildren();
+      chips.querySelectorAll('a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.filter === filter));
+      const favList = GAMES.filter((g) => favs.has(g.id) && isOpen(g));
+      if (filter === 'favorites' || (filter === 'all' && favList.length)) {
+        shelves.append(shelf('favorites', null, { name: 'お気に入り', lead: 'タイルの ☆ を押したゲームがここに並びます。' },
+          favList, 'まだありません。気に入ったゲームの ☆ を押してください。').sec);
+      }
+      for (const [cat, info] of Object.entries(CATEGORIES)) {
+        if (filter !== 'all' && filter !== cat) continue;
+        const inCat = GAMES.filter((g) => g.category === cat);
+        shelves.append(shelf(cat, cat, info, inCat.filter(isOpen), '準備中です。もうしばらくお待ちください。', inCat.filter((g) => !isOpen(g))).sec);
+      }
+      const dailies = GAMES.filter((g) => (g.category === 'care' || g.category === 'daily') && isOpen(g));
+      const done = dailies.filter((g) => getDaily(g.id) != null).length;
+      document.getElementById('today-progress').textContent =
+        done === dailies.length ? '今日のケアとパズルはすべて完了。また明日。' : `今日やったもの ${done} / ${dailies.length}`;
+      markTabs();
+    }
+    addEventListener('hashchange', () => {
+      const h = location.hash.slice(1);
+      if (!FILTERS.some(([k]) => k === h)) return;
+      filter = h;
+      renderShelves();
+      document.getElementById('games').scrollIntoView();
+    });
+
+    // Highlight the tab of the section in view.
+    const tabs = [...document.querySelectorAll('.tabbar a')];
+    let inView = 'top';
+    function markTabs() {
+      const cur = inView === 'games' && filter === 'favorites' ? 'favorites' : inView;
+      tabs.forEach((t) => (t.getAttribute('href') === '#' + cur ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')));
+    }
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { inView = e.target.id; markTabs(); }
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    ['top', 'games'].forEach((id) => io.observe(document.getElementById(id)));
+
+    renderPickup();
+    renderNew();
+    renderShelves();
+    if (filter !== 'all') document.getElementById('games').scrollIntoView();
+
+    registerSW();
+  </script>
+</body>
+</html>

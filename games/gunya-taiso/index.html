@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>骨のない体操 - Gamuni Games</title>
+  <meta name="description" content="左右のボタンで腕を上げ下げして、お手本のポーズに合わせる3Dのおバカ体操。体はぐにゃぐにゃで思いどおりに動きません。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/gunya-taiso/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/gunya-taiso/">
+  <meta property="og:title" content="骨のない体操 - Gamuni Games">
+  <meta property="og:description" content="左右のボタンで腕を上げて、お手本のポーズに合わせる。体はぐにゃぐにゃ。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/gunya-taiso.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/baka.css">
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">骨のない体操</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage" id="stage">
+      <canvas id="view" aria-label="ゲーム画面"></canvas>
+      <div class="hud">
+        <div><small>ポーズ</small><b class="num" id="round">0</b>/8</div>
+        <div style="text-align:center"><small>のこり</small><b class="num" id="time">-</b></div>
+        <div style="text-align:right"><small>てんすう</small><b class="num" id="score">0</b></div>
+      </div>
+      <div class="callout" id="callout"></div>
+      <div class="meter"><i id="meter"></i></div>
+      <div class="pads">
+        <button class="pad" id="pad-l" aria-label="画面左の腕を上げる">◀ 腕</button>
+        <button class="pad" id="pad-r" aria-label="画面右の腕を上げる">腕 ▶</button>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="box">
+          <h2>骨のない体操</h2>
+          <p>緑の腕がお手本です。ボタンを押している間だけ腕が上がり、離すと落ちます。<br>8 つのポーズにぴったり合わせよう。</p>
+          <button class="btn btn--primary" id="start-btn">はじめる</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>半透明の緑の腕が、今のお手本のポーズです。画面下の左右のボタン（PC は ← → か A / D）を押している間、その側の腕が上がります。離すと重さで落ちます。</p>
+      <p>1 ポーズは約 3.5 秒。最後の 0.5 秒の腕の角度で点数が決まります（1 ポーズ 100 点、8 ポーズで 800 点）。</p>
+      <h3>コツ</h3>
+      <p>押しっぱなしにすると腕は真上まで行ってしまいます。横に止めたいときは、ちょんちょんと小刻みに押しましょう。体が揺れてきたら、反対の腕でバランスを取ります。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">とじる</button>
+    </dialog>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script type="module">
+    import { initShell, showResult, recordPlay, getDaily, dailyRng, shareHeader, vibrate, registerSW } from '../../assets/js/core.js';
+    import { icon, drawIcon } from '../../assets/js/icons.js';
+    const toMarks = (s) => Array.from(s).map((c) => ({ '🟩': '◎', '🟨': '○', '🟥': '△', '⬜': '－', '🤕': '×', '💥': '×' })[c] ?? '').join('');
+    import { createStage, Ragdoll, mat, box, woodTex, canvasTex, grain, loop, sfx } from '../../assets/js/baka3d.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'gunya-taiso';
+    const NAME = '骨のない体操';
+    const T = window.THREE;
+    const $ = (id) => document.getElementById(id);
+
+    // Poses as [screen-left arm, screen-right arm] in degrees: 0 = down, 90 = sideways, 180 = straight up.
+    const POSES = [
+      ['バンザイ', 180, 180], ['気をつけ', 0, 0], ['ひこうき', 90, 90], ['ななめ', 45, 135],
+      ['ななめ', 135, 45], ['L の字', 90, 180], ['L の字', 180, 90], ['片手あげ', 180, 0],
+      ['片手あげ', 0, 180], ['ハの字', 45, 45], ['Y の字', 135, 135], ['かかし', 90, 0], ['かかし', 0, 90],
+    ];
+    const ROUNDS = 8, POSE_TIME = 3.5, GAP = 0.7, JUDGE = 0.5;
+
+    // ---------- scene ----------
+    const stage3 = createStage($('view'), { bg: 0xe9e2d6, fog: [10, 30], fov: 42, shadowSize: 5 });
+    const { scene, camera, sun } = stage3;
+    sun.position.set(-3, 8, 6);
+    const floor = new T.Mesh(new T.PlaneGeometry(30, 30), mat(0xffffff, 0.45, 0, { map: woodTex([6, 6], '#c89a63') }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    // Court lines
+    const lineMat = mat(0xf4f4f4, 0.5);
+    [[0, 0, 12, 0.06], [-3, 0, 0.06, 12]].forEach(([x, z, w, d]) => {
+      const l = new T.Mesh(new T.PlaneGeometry(w, d), lineMat); l.rotation.x = -Math.PI / 2; l.position.set(x, 0.002, z - 1); scene.add(l);
+    });
+    const wallTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#efe6d4'; g.fillRect(0, 0, w, h); grain(g, w, h, 10, 0.04); }, { repeat: [4, 2] });
+    const wall = box(30, 8, 0.2, mat(0xffffff, 0.9, 0, { map: wallTex }), 0, 4, -4); wall.castShadow = false;
+    box(30, 1.1, 0.06, mat(0x7a5634, 0.6, 0, { map: woodTex([8, 1], '#8a6038') }), 0, 0.55, -3.88);
+    // High windows letting light in
+    for (let i = -3; i <= 3; i++) {
+      const win = new T.Mesh(new T.PlaneGeometry(1.6, 1.1), new T.MeshBasicMaterial({ color: 0xfaf7ee }));
+      win.position.set(i * 2.6, 3.6, -3.89); scene.add(win);
+      box(1.7, 0.06, 0.08, mat(0x6d6a63, 0.4, 0.6), i * 2.6, 3.02, -3.86);
+    }
+    // Banner
+    const banner = new T.Mesh(new T.PlaneGeometry(3.2, 0.55), mat(0xffffff, 0.9, 0, {
+      map: canvasTex(640, 110, (g, w, h) => {
+        g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, w, h); g.fillStyle = '#c2304f'; g.font = 'bold 64px sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('朝の骨のない体操', w / 2, h / 2 + 4);
+      }),
+    }));
+    banner.position.set(0, 2.6, -3.88); scene.add(banner);
+    // Blue gym mat
+    box(1.6, 0.06, 1.1, mat(0x2f5fa6, 0.8), 0, 0.03, 0);
+
+    // Player (faces the camera) and the teacher who shows the pose stiffly.
+    const player = new Ragdoll(scene, { shirt: 0xf2f2ee, pants: 0x23396b, hair: 0x2a1d14, damping: 0.99 });
+    player.floor = 0.06;
+    const teacher = new Ragdoll(scene, { x: -1.25, z: -1.5, rotY: 0.3, shirt: 0xe04a3a, pants: 0x1f1f24, hair: 0x5a4a3a, scale: 1.02 });
+    // Soft elbow: arms stay mostly straight but bend when flung.
+    for (const r of [player, teacher]) {
+      for (const [a, b] of [['lSh', 'lHa'], ['rSh', 'rHa']]) {
+        const i = r.idx[a], j = r.idx[b];
+        r.sticks.push({ i, j, k: r === teacher ? 0.9 : 0.8, len: r.pos[i].distanceTo(r.pos[j]) });
+      }
+    }
+    const pinFeet = (r) => { r.pin('lFt', r.p('lFt').clone()); r.pin('rFt', r.p('rFt').clone()); };
+    pinFeet(player); pinFeet(teacher);
+    const homeP = Object.fromEntries(player.names.map((n) => [n, player.p(n).clone()]));
+    const homeT = Object.fromEntries(teacher.names.map((n) => [n, teacher.p(n).clone()]));
+
+    // Ghost arms showing the target pose on the player.
+    const ghostMat = new T.MeshBasicMaterial({ color: 0x35d07f, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false });
+    const ghostGeo = new T.CylinderGeometry(0.07, 0.07, 0.62, 10); ghostGeo.translate(0, -0.31, 0);
+    const ghosts = [new T.Mesh(ghostGeo, ghostMat), new T.Mesh(ghostGeo, ghostMat)];
+    ghosts.forEach((g) => { g.visible = false; g.renderOrder = 2; scene.add(g); });
+
+    camera.position.set(0.2, 1.35, 4.3);
+    const camLook = new T.Vector3(-0.35, 1.0, 0);
+
+    // ---------- game state ----------
+    let mode = 'daily', state = 'ready', rand = Math.random;
+    let order = [], round = 0, t = 0, phase = 'gap', results = [], judgeAcc = [0, 0], judgeN = 0;
+    const hold = { l: false, r: false };
+    const sway = new T.Vector3(), swayVel = new T.Vector3();
+
+    // Arms: index 0 = screen left (the player's right arm, side -1), 1 = screen right (left arm, side +1).
+    const ARMS = [{ sh: 'rSh', el: 'rEl', ha: 'rHa', side: -1, th: 0, w: 0 }, { sh: 'lSh', el: 'lEl', ha: 'lHa', side: 1, th: 0, w: 0 }];
+    function armAngle(r, arm) {
+      const v = new T.Vector3().subVectors(r.p(arm.ha), r.p(arm.sh));
+      const d = (Math.atan2(v.x * arm.side, -v.y) * 180) / Math.PI;
+      return d < -92 ? d + 360 : d;
+    }
+
+    const _f = new T.Vector3(), _vel = new T.Vector3();
+    function spring(r, name, target, k, c, dt) {
+      r.vel(name, _vel).multiplyScalar(1 / dt);
+      _f.subVectors(target, r.p(name)).multiplyScalar(k).addScaledVector(_vel, -c);
+      r.addForce(name, _f);
+    }
+    const _tgt = new T.Vector3();
+    function posture(r, home, dt, k, offset) {
+      for (const n of ['pelvis', 'chest', 'neck', 'head', 'lHip', 'rHip', 'lKn', 'rKn', 'lSh', 'rSh']) {
+        _tgt.copy(home[n]).add(offset);
+        const kk = n === 'lKn' || n === 'rKn' ? k * 0.6 : n === 'head' ? k * 0.5 : k;
+        spring(r, n, _tgt, kk, Math.sqrt(kk) * 1.2, dt);
+      }
+    }
+
+    function current() { return POSES[order[round]]; }
+
+    function reset() {
+      state = 'ready';
+      rand = mode === 'daily' ? dailyRng(ID) : Math.random;
+      order = [];
+      let last = -1;
+      while (order.length < ROUNDS) {
+        const i = Math.floor(rand() * POSES.length);
+        if (i !== last) { order.push(i); last = i; }
+      }
+      round = 0; t = 0; phase = 'gap'; results = [];
+      ARMS.forEach((a) => { a.th = 0; a.w = 0; });
+      ghosts.forEach((g) => (g.visible = false));
+      $('round').textContent = '0'; $('score').textContent = '0'; $('time').textContent = '-';
+      $('callout').classList.remove('is-show');
+      const done = mode === 'daily' ? getDaily(ID) : null;
+      $('overlay').hidden = false;
+      $('start-btn').textContent = done ? `今日は ${done.score} 点。もう一度（記録なし）` : 'はじめる';
+    }
+
+    function start() {
+      state = 'play'; $('overlay').hidden = true;
+      round = 0; t = 0; phase = 'gap'; results = [];
+    }
+
+    function showCallout(html) { const c = $('callout'); c.innerHTML = html; c.classList.add('is-show'); }
+
+    function tick(dt) {
+      // Body sway: a wobbly spring pushed by arm asymmetry and random nudges that grow each round.
+      const a0 = armAngle(player, ARMS[0]), a1 = armAngle(player, ARMS[1]);
+      const lean = (Math.sin((a1 * Math.PI) / 180) - Math.sin((a0 * Math.PI) / 180)) * 0.06;
+      const nudge = state === 'play' ? 0.4 + round * 0.25 : 0.25;
+      swayVel.x += ((lean - sway.x) * 18 + (Math.random() - 0.5) * nudge * 6) * dt;
+      swayVel.z += (-sway.z * 18 + (Math.random() - 0.5) * nudge * 4) * dt;
+      swayVel.multiplyScalar(0.985);
+      sway.addScaledVector(swayVel, dt);
+      sway.x = Math.max(-0.12, Math.min(0.12, sway.x)); sway.z = Math.max(-0.08, Math.min(0.08, sway.z));
+      posture(player, homeP, dt, 700, sway);
+
+      ARMS.forEach((arm, i) => {
+        // Arm "muscle": holding accelerates the shoulder angle up, releasing lets gravity swing it down.
+        const on = state === 'play' && (i === 0 ? hold.l : hold.r);
+        arm.w += (on ? 10.5 : -7.5 * (Math.sin(arm.th) + 0.35)) * dt;
+        arm.w *= 0.992;
+        arm.th += arm.w * dt;
+        if (arm.th < 0) { arm.th = 0; arm.w = -arm.w * 0.35; }
+        if (arm.th > Math.PI) { arm.th = Math.PI; arm.w = -arm.w * 0.35; }
+        // The floppy body follows the muscle through springs, so it lags, overshoots and wobbles.
+        const sh = player.p(arm.sh);
+        const dx = arm.side * Math.sin(arm.th), dy = -Math.cos(arm.th);
+        _tgt.set(sh.x + dx * 0.58, sh.y + dy * 0.58, sh.z + 0.03);
+        spring(player, arm.ha, _tgt, 190, 7, dt);
+        _tgt.set(sh.x + dx * 0.29 + arm.side * 0.03, sh.y + dy * 0.29, sh.z - 0.02);
+        spring(player, arm.el, _tgt, 90, 6, dt);
+      });
+      player.step(dt, 8);
+
+      // Teacher: hands pinned to the perfect pose, body breathing a little.
+      const pose = state === 'play' && phase === 'pose' ? current() : null;
+      const tt = performance.now() / 1000;
+      posture(teacher, homeT, dt, 220, new T.Vector3(0, Math.sin(tt * 3) * 0.01, 0));
+      ARMS.forEach((arm, i) => {
+        // The teacher faces the player, so their arms mirror the screen: mirrored index keeps it readable.
+        const deg = pose ? pose[1 + i] : 0;
+        const th = (deg * Math.PI) / 180;
+        const sh = teacher.p(arm.sh);
+        _tgt.set(sh.x + arm.side * Math.sin(th) * 0.58, sh.y - Math.cos(th) * 0.58, sh.z + 0.05);
+        spring(teacher, arm.ha, _tgt, 400, 30, dt);
+      });
+      teacher.step(dt, 8);
+
+      if (state !== 'play') return;
+      t += dt;
+      if (phase === 'gap') {
+        if (t >= GAP) {
+          phase = 'pose'; t = 0; judgeAcc = [0, 0]; judgeN = 0;
+          const p = current();
+          showCallout(`${p[0]}<small>ポーズ ${round + 1} / ${ROUNDS}</small>`);
+          $('round').textContent = String(round + 1);
+          sfx('swish', 0.25);
+        }
+      } else {
+        const p = current();
+        if (t > POSE_TIME - JUDGE) {
+          judgeAcc[0] += Math.abs(a0 - p[1]); judgeAcc[1] += Math.abs(a1 - p[2]); judgeN++;
+        }
+        if (t >= POSE_TIME) {
+          const err = (judgeAcc[0] + judgeAcc[1]) / (2 * Math.max(1, judgeN));
+          const pts = Math.max(0, Math.round(100 - err * 2));
+          results.push({ err, pts });
+          const total = results.reduce((s, r) => s + r.pts, 0);
+          $('score').textContent = String(total);
+          showCallout(pts >= 76 ? `ぴったり！ +${pts}` : pts >= 40 ? `おしい +${pts}` : `ぐにゃっ… +${pts}`);
+          vibrate(pts >= 76 ? [10, 40, 10] : 30);
+          sfx(pts >= 76 ? 'bonk' : 'thud', 0.3);
+          round++; phase = 'gap'; t = -0.4;
+          if (round >= ROUNDS) finish();
+        }
+      }
+    }
+
+    function finish() {
+      state = 'over';
+      ghosts.forEach((g) => (g.visible = false));
+      const total = results.reduce((s, r) => s + r.pts, 0);
+      const marks = results.map((r) => (r.err < 12 ? '🟩' : r.err < 30 ? '🟨' : '🟥')).join('');
+      const rec = recordPlay(ID, { mode, score: total, detail: marks });
+      const title = total >= 640 ? '体操の先生になれる' : total >= 420 ? 'なかなかのぐにゃぐにゃ' : 'ほぼ軟体動物';
+      setTimeout(() => showResult({
+        title, score: `${total} 点`,
+        sub: `${toMarks(marks)}${rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best} 点`}${mode === 'daily' && !rec.firstDaily ? '（今日の記録は 1 回目のみ）' : ''}`,
+        shareText: `${shareHeader(NAME)}\n🤸 ${total}/800\n${marks}`,
+        onRetry: reset,
+      }), 900);
+    }
+
+    function draw(fdt) {
+      player.update(); teacher.update();
+      const showGhost = state === 'play' && phase === 'pose';
+      ARMS.forEach((arm, i) => {
+        const g = ghosts[i];
+        g.visible = showGhost;
+        if (!showGhost) return;
+        const deg = current()[1 + i];
+        g.position.copy(player.p(arm.sh));
+        g.rotation.set(0, 0, (arm.side * deg * Math.PI) / 180);
+      });
+      if (state === 'play' && phase === 'pose') {
+        $('time').textContent = Math.max(0, POSE_TIME - t).toFixed(1);
+        $('meter').style.width = `${Math.min(100, (t / POSE_TIME) * 100)}%`;
+      } else {
+        $('meter').style.width = '0%';
+        if (state === 'play' && t > 0.3) $('callout').classList.remove('is-show');
+      }
+      camera.lookAt(camLook);
+      stage3.render(fdt);
+    }
+
+    // ---------- input ----------
+    function bindPad(el, key) {
+      const on = (e) => { e.preventDefault(); hold[key] = true; el.classList.add('is-down'); el.setPointerCapture?.(e.pointerId); };
+      const off = () => { hold[key] = false; el.classList.remove('is-down'); };
+      el.addEventListener('pointerdown', on);
+      el.addEventListener('pointerup', off);
+      el.addEventListener('pointercancel', off);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    bindPad($('pad-l'), 'l'); bindPad($('pad-r'), 'r');
+    const KEYS = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r' };
+    document.addEventListener('keydown', (e) => {
+      const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (k) { hold[k] = true; $(`pad-${k}`).classList.add('is-down'); e.preventDefault(); }
+      if ((e.key === ' ' || e.key === 'Enter') && state === 'ready') start();
+    });
+    document.addEventListener('keyup', (e) => {
+      const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (k) { hold[k] = false; $(`pad-${k}`).classList.remove('is-down'); }
+    });
+    $('start-btn').addEventListener('click', start);
+
+    initShell({ onModeChange: (m) => { mode = m; reset(); } });
+    loop(tick, draw);
+    registerSW();
+    window.__game = { get state() { return state; }, get pose() { return phase === 'pose' ? current() : null; }, ARMS, hold, player, armAngle: (i) => armAngle(player, ARMS[i]), start, sim: (s) => { for (let i = 0; i < s * 120; i++) tick(1 / 120); } };
+  </script>
+</body>
+</html>

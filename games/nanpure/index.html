@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ナンプレ喫茶 - Gamuni Games</title>
+  <meta name="description" content="ナンプレ。メモ機能と途中保存つきで、スマホで5〜15分じっくり解けます。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/nanpure/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/nanpure/">
+  <meta property="og:title" content="ナンプレ喫茶 - Gamuni Games">
+  <meta property="og:description" content="じっくり解くナンプレ。難しさ3段階、メモと途中保存つき。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/nanpure.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .game-stage { justify-content: flex-start; padding-top: 4px; }
+    .hud { display: flex; justify-content: space-between; width: 100%; max-width: 420px; margin-bottom: 8px; font-size: .85rem; color: var(--c-muted); }
+    .hud b { color: var(--c-text); }
+    .diff { display: flex; gap: 6px; margin-bottom: 8px; }
+    .diff button { min-height: 40px; padding: 0 12px; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-surface); font-size: .8rem; cursor: pointer; }
+    .diff button[aria-pressed="true"] { background: var(--c-text); color: var(--c-bg); }
+    .grid {
+      display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, minmax(0, 1fr));   /* rows give way on short screens */
+      width: min(100%, 420px); aspect-ratio: 1;
+      border: 2px solid var(--c-text); border-radius: var(--radius-s); overflow: hidden; background: var(--c-surface);
+    }
+    .cell {
+      position: relative; border: 0; padding: 0; background: transparent; cursor: pointer;
+      border-right: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line);
+      font-size: clamp(1rem, 5.4vw, 1.5rem); font-family: var(--font-num); color: var(--c-accent);
+    }
+    .cell:nth-child(9n) { border-right: 0; }
+    .cell:nth-child(9n+3), .cell:nth-child(9n+6) { border-right: 2px solid var(--c-text); }
+    .cell:nth-child(n+19):nth-child(-n+27), .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--c-text); }
+    .cell.is-given { color: var(--c-text); font-weight: 700; }
+    .cell.is-peer { background: color-mix(in srgb, var(--c-accent) 8%, transparent); }
+    .cell.is-same { background: color-mix(in srgb, var(--c-accent) 22%, transparent); }
+    .cell.is-sel { background: color-mix(in srgb, var(--c-accent) 38%, transparent); }
+    .cell.is-wrong { color: var(--c-brand); }
+    .cell.is-wrong.is-sel { color: #ffb8d6; }   /* the plain pink is hard to read on the selected square */
+    .notes { position: absolute; inset: 1px; display: grid; grid-template-columns: repeat(3, 1fr); font-size: clamp(.45rem, 2.2vw, .65rem); color: var(--c-muted); line-height: 1; place-items: center; }
+    .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100%, 420px); margin: 10px 0 6px; }
+    .tools button { min-height: 40px; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-surface); cursor: pointer; font-size: .85rem; }
+    .tools button[aria-pressed="true"] { background: var(--c-accent); color: var(--c-accent-ink); border-color: transparent; }
+    .pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; width: min(100%, 420px); }
+    .pad button { min-height: 52px; border: 0; border-radius: var(--radius-s); background: var(--c-accent-soft); font-family: var(--font-num); font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+    .pad button:disabled { opacity: .3; }
+    .pad button:active { transform: scale(.95); }
+  </style>
+</head>
+<body class="game-page" data-cat="deep">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">ナンプレ喫茶</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="diff" id="diff" hidden>
+        <button data-diff="easy">かんたん</button>
+        <button data-diff="normal">ふつう</button>
+        <button data-diff="hard">むずかしい</button>
+      </div>
+      <div class="hud"><span id="label"></span><span><span data-ic="clock" aria-label="時間"></span> <b class="num" id="time">0:00</b></span><span>ミス <b class="num" id="miss">0</b></span></div>
+      <div class="grid" id="grid"></div>
+      <div class="tools">
+        <button id="memo" aria-pressed="false"><span data-ic="pencil"></span> メモ</button>
+        <button id="erase">⌫ 消す</button>
+        <button id="hint-btn"><span data-ic="bulb"></span> ヒント</button>
+      </div>
+      <div class="pad" id="pad"></div>
+    </main>
+    <p class="game-hint" id="hint"></p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>空いているマスに 1〜9 の数字を入れます。どの横の列・縦の列・太線で囲んだ 3×3 のブロックにも、1〜9 が 1 つずつ入るようにしてください。</p>
+      <p>マスを選んで、下の数字を押すと入ります。間違った数字は赤くなり、ミスに数えます。<b>メモ</b>をオンにすると、候補の数字を小さく書き込めます。</p>
+      <p>途中でページを閉じても続きから再開できます。</p>
+      <h3>コツ</h3>
+      <p>まずは「この列で 5 が入れるのはここだけ」というマスを探しましょう。数字を選ぶと同じ数字が色付きになるので、入っていない場所が見つけやすくなります。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">とじる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, getDaily, dailyRng, rng, shuffle, shareHeader, todayKey, vibrate, toast, registerSW } from '../../assets/js/core.js';
+    import { icon, drawIcon } from '../../assets/js/icons.js';
+    document.querySelectorAll('[data-ic]').forEach((e) => { e.innerHTML = icon(e.dataset.ic); });
+    import '../../assets/js/ads.js';
+
+    const ID = 'nanpure';
+    const NAME = 'ナンプレ喫茶';
+    const CLUES = { easy: 40, normal: 32, hard: 26 };
+    const DIFF_NAME = { easy: 'かんたん', normal: 'ふつう', hard: 'むずかしい' };
+    const SAVE_KEY = 'gamuni:nanpure:save';
+
+    const $ = (id) => document.getElementById(id);
+    const $grid = $('grid'), $pad = $('pad');
+
+    // ---------- generator ----------
+    const peers = Array.from({ length: 81 }, (_, i) => {
+      const r = Math.floor(i / 9), c = i % 9, br = r - (r % 3), bc = c - (c % 3);
+      const set = new Set();
+      for (let k = 0; k < 9; k++) { set.add(r * 9 + k); set.add(k * 9 + c); set.add((br + Math.floor(k / 3)) * 9 + bc + (k % 3)); }
+      set.delete(i);
+      return [...set];
+    });
+    const canPlace = (g, i, n) => peers[i].every((p) => g[p] !== n);
+
+    function fill(g, rand) {
+      const i = g.indexOf(0);
+      if (i < 0) return true;
+      for (const n of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rand)) {
+        if (canPlace(g, i, n)) { g[i] = n; if (fill(g, rand)) return true; g[i] = 0; }
+      }
+      return false;
+    }
+    function countSolutions(g, limit = 2) {
+      // Pick the empty cell with the fewest candidates.
+      let best = -1, bestC = null;
+      for (let i = 0; i < 81; i++) if (!g[i]) {
+        const c = [];
+        for (let n = 1; n <= 9; n++) if (canPlace(g, i, n)) c.push(n);
+        if (!c.length) return 0;
+        if (!bestC || c.length < bestC.length) { best = i; bestC = c; if (c.length === 1) break; }
+      }
+      if (best < 0) return 1;
+      let total = 0;
+      for (const n of bestC) { g[best] = n; total += countSolutions(g, limit - total); if (total >= limit) break; }
+      g[best] = 0;
+      return total;
+    }
+    function generate(rand, clues) {
+      const sol = Array(81).fill(0);
+      fill(sol, rand);
+      const puz = sol.slice();
+      let filled = 81;
+      for (const i of shuffle([...Array(81).keys()], rand)) {
+        if (filled <= clues) break;
+        const keep = puz[i];
+        puz[i] = 0;
+        if (countSolutions(puz.slice()) !== 1) puz[i] = keep; else filled--;
+      }
+      return { sol, puz };
+    }
+
+    // ---------- state ----------
+    let mode = 'daily', diff = 'normal';
+    let S = null; // { seed, diff, sol, puz, val, notes, misses, elapsed, done }
+    let sel = -1, memo = false, t0 = 0, timer = 0;
+
+    function seedFor() { return mode === 'daily' ? `${ID}|${todayKey()}` : `free|${Date.now()}`; }
+
+    function newGame() {
+      const seed = seedFor();
+      const rand = mode === 'daily' ? dailyRng(ID) : rng(seed);
+      const d = mode === 'daily' ? 'normal' : diff;
+      const { sol, puz } = generate(rand, CLUES[d]);
+      S = { mode, seed, diff: d, sol, puz, val: puz.slice(), notes: Array.from({ length: 81 }, () => []), misses: 0, elapsed: 0, done: false };
+    }
+
+    function loadSaved() {
+      try {
+        const all = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+        const s = all[mode];
+        if (!s) return null;
+        if (mode === 'daily' && s.seed !== `${ID}|${todayKey()}`) return null;
+        return s;
+      } catch { return null; }
+    }
+    function save() {
+      if (!S) return;
+      try {
+        const all = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+        all[S.mode] = { ...S, elapsed: S.elapsed + (t0 ? (performance.now() - t0) / 1000 : 0) };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(all));
+      } catch { /* ignore */ }
+    }
+
+    // ---------- render ----------
+    const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    function render() {
+      const selVal = sel >= 0 ? S.val[sel] : 0;
+      [...$grid.children].forEach((cell, i) => {
+        const v = S.val[i];
+        cell.className = 'cell'
+          + (S.puz[i] ? ' is-given' : '')
+          + (v && v !== S.sol[i] ? ' is-wrong' : '')
+          + (sel >= 0 && peers[sel].includes(i) ? ' is-peer' : '')
+          + (selVal && v === selVal ? ' is-same' : '')
+          + (i === sel ? ' is-sel' : '');
+        if (v) cell.textContent = v;
+        else if (S.notes[i].length) {
+          cell.innerHTML = '<span class="notes"></span>';
+          const box = cell.firstChild;
+          for (let n = 1; n <= 9; n++) { const s = document.createElement('span'); s.textContent = S.notes[i].includes(n) ? n : ''; box.append(s); }
+        } else cell.textContent = '';
+      });
+      // Disable pad numbers already placed 9 times.
+      [...$pad.children].forEach((b) => {
+        const n = Number(b.dataset.n);
+        b.disabled = S.val.filter((v, i) => v === n && v === S.sol[i]).length >= 9;
+      });
+      $('miss').textContent = S.misses;
+      $('label').textContent = mode === 'daily' ? `今日の1問（${DIFF_NAME[S.diff]}）` : DIFF_NAME[S.diff];
+    }
+    function tick() {
+      $('time').textContent = fmt(S.elapsed + (t0 ? (performance.now() - t0) / 1000 : 0));
+    }
+    function startClock() { t0 = performance.now(); clearInterval(timer); timer = setInterval(tick, 500); tick(); }
+    function stopClock() { if (t0) S.elapsed += (performance.now() - t0) / 1000; t0 = 0; clearInterval(timer); tick(); }
+
+    // ---------- input ----------
+    function input(n) {
+      if (!S || S.done || sel < 0 || S.puz[sel]) return;
+      if (memo) {
+        if (S.val[sel]) return;
+        const a = S.notes[sel];
+        S.notes[sel] = a.includes(n) ? a.filter((x) => x !== n) : [...a, n].sort();
+      } else {
+        if (S.val[sel] === n) return;
+        S.val[sel] = n;
+        if (n !== S.sol[sel]) { S.misses++; vibrate([30, 30, 30]); }
+        else {
+          vibrate(8);
+          S.notes[sel] = [];
+          peers[sel].forEach((p) => { S.notes[p] = S.notes[p].filter((x) => x !== n); });
+        }
+      }
+      render(); save();
+      if (S.val.every((v, i) => v === S.sol[i])) finish();
+    }
+
+    function finish() {
+      stopClock();
+      S.done = true; save();
+      const sec = Math.round(S.elapsed);
+      const rec = recordPlay(ID, { mode: S.mode, score: sec, lowerIsBetter: true, detail: { misses: S.misses, diff: S.diff } });
+      const medal = S.misses === 0 ? '🏆' : S.misses <= 2 ? '🥇' : '✅';
+      showResult({
+        title: `${medal} クリア（${DIFF_NAME[S.diff]}）`,
+        score: fmt(sec),
+        sub: `ミス ${S.misses} 回` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${fmt(rec.best)}`),
+        shareText: `${shareHeader(NAME)}\n${medal} ⏱${fmt(sec)} ミス${S.misses}`,
+        retryLabel: S.mode === 'daily' ? 'フリーで遊ぶ' : '次の問題',
+        onRetry: () => (S.mode === 'daily' ? shell.setMode('free') : (newGame(), begin())),
+      });
+    }
+
+    function begin() {
+      sel = -1; render();
+      if (S.done) {
+        stopClock();
+        $('hint').textContent = mode === 'daily' ? '今日の1問はクリア済み。また明日！（フリーなら何問でも）' : '';
+      } else {
+        $('hint').textContent = '';
+        startClock();
+      }
+    }
+
+    // Build grid and pad once.
+    for (let i = 0; i < 81; i++) {
+      const b = document.createElement('button');
+      b.className = 'cell';
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); sel = i; render(); });
+      $grid.append(b);
+    }
+    for (let n = 1; n <= 9; n++) {
+      const b = document.createElement('button');
+      b.textContent = n; b.dataset.n = n;
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); input(n); });
+      $pad.append(b);
+    }
+    $('memo').addEventListener('click', () => { memo = !memo; $('memo').setAttribute('aria-pressed', String(memo)); });
+    $('erase').addEventListener('click', () => {
+      if (!S || S.done || sel < 0 || S.puz[sel]) return;
+      S.val[sel] = 0; S.notes[sel] = []; render(); save();
+    });
+    $('hint-btn').addEventListener('click', () => {
+      if (!S || S.done) return;
+      const empty = S.val.map((v, i) => (v !== S.sol[i] ? i : -1)).filter((i) => i >= 0);
+      const i = sel >= 0 && S.val[sel] !== S.sol[sel] ? sel : empty[0];
+      if (i == null) return;
+      S.val[i] = S.sol[i]; S.notes[i] = []; S.misses++; sel = i;
+      toast('ヒントを使いました（ミス +1）');
+      render(); save();
+      if (S.val.every((v, k) => v === S.sol[k])) finish();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (/^[1-9]$/.test(e.key)) input(Number(e.key));
+      else if (e.key === 'Backspace' || e.key === 'Delete') $('erase').click();
+      else if (sel >= 0 && e.key.startsWith('Arrow')) {
+        const d = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        sel = (sel + d + 81) % 81; render();
+      }
+    });
+    document.querySelectorAll('#diff button').forEach((b) => b.addEventListener('click', () => {
+      diff = b.dataset.diff;
+      document.querySelectorAll('#diff button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      newGame(); begin(); save();
+    }));
+    document.addEventListener('visibilitychange', () => {
+      if (!S || S.done) return;
+      if (document.hidden) { stopClock(); save(); } else startClock();
+    });
+
+    const shell = initShell({
+      onModeChange: (m) => {
+        if (S && !S.done) { stopClock(); save(); }
+        mode = m;
+        $('diff').hidden = m === 'daily';
+        const saved = loadSaved();
+        if (saved && !(m === 'free' && saved.done)) S = saved;
+        else newGame();
+        if (m === 'free') { diff = S.diff; document.querySelectorAll('#diff button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.diff === diff))); }
+        if (m === 'daily' && getDaily(ID)) { S.done = true; S.val = S.sol.slice(); }
+        begin(); save();
+      },
+    });
+    registerSW();
+  </script>
+</body>
+</html>

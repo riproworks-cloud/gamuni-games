@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>みかんが増えすぎる - Gamuni Games</title>
+  <meta name="description" content="こたつのみかんをタップで増やし、道具を買ってさらに増やす。3分間でいくつ増やせるかを競うおバカな増殖ゲーム。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/mikan-zoushoku/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/mikan-zoushoku/">
+  <meta property="og:title" content="みかんが増えすぎる - Gamuni Games">
+  <meta property="og:description" content="タップでみかんを増やし、道具を買ってもっと増やす。3分でこたつは何個のみかんに埋まる？">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/mikan-zoushoku.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    .count { font-size: 2rem; font-weight: 700; margin: 2px 0 0; }
+    .rate { font-size: .85rem; margin: 0 0 6px; }
+    .field { position: relative; width: min(92vw, 380px); height: 170px; display: grid; place-items: center; }
+    .mikan {
+      width: 128px; height: 116px; border-radius: 50%; border: none; cursor: pointer; touch-action: manipulation;
+      background: radial-gradient(circle at 35% 30%, #ffc56b 0 12%, #f59a23 40%, #d9701a 100%);
+      box-shadow: inset -8px -10px 0 rgba(0,0,0,.08), 0 6px 0 rgba(0,0,0,.12);
+      position: relative; transition: transform .06s;
+    }
+    .mikan::before { content: ''; position: absolute; top: -6px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #5d7a2c; }
+    .mikan::after { content: ''; position: absolute; top: -12px; left: 54%; width: 26px; height: 12px; border-radius: 0 100% 0 100%; background: #6f9a35; }
+    .mikan:active { transform: scale(.94); }
+    .mikan.gold { background: radial-gradient(circle at 35% 30%, #fff6b0 0 12%, #f3cc3a 45%, #c99a12 100%); }
+    .pop { position: absolute; font-weight: 700; color: var(--c-text); pointer-events: none; animation: pop .7s ease-out forwards; }
+    @keyframes pop { to { transform: translateY(-40px); opacity: 0; } }
+    .event {
+      position: absolute; width: 54px; height: 50px; border-radius: 50%; border: none; cursor: pointer; font-size: .7rem; font-weight: 700; color: #fff;
+      display: grid; place-items: center; line-height: 1.1;
+    }
+    .event--gold { background: radial-gradient(circle at 35% 30%, #fff6b0, #e8b820 60%, #b8870c); color: #5a3d00; }
+    .event--rot { background: radial-gradient(circle at 35% 30%, #a9b38a, #6f7a52 60%, #4b5236); }
+    .boost { min-height: 1.3em; font-size: .85rem; font-weight: 700; color: #b8870c; }
+    .shop { width: min(92vw, 380px); display: grid; gap: 6px; margin-top: 4px; }
+    .item {
+      display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; text-align: left;
+      padding: 8px 10px; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-text); font: inherit; cursor: pointer;
+    }
+    .item b { font-size: .95rem; }
+    .item small { grid-column: 1; color: var(--c-muted); font-size: .75rem; }
+    .item .cost { grid-row: 1 / span 2; grid-column: 2; font-weight: 700; font-size: .9rem; }
+    .item:not([disabled]) { border-color: var(--c-accent); }   /* lit frame = affordable */
+    .item[disabled] { opacity: .7; cursor: default; }
+    .item.hidden { display: none; }
+  </style>
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">みかんが増えすぎる</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="info"><span>のこり <b class="num" id="time">3:00</b></span><span>これまでに <b class="num" id="total">0</b> 個</span></div>
+      <p class="count num" id="count">0 個</p>
+      <p class="rate muted num" id="rate">毎秒 0 個 ・ 1 タップ 1 個</p>
+      <div class="field" id="field">
+        <button class="mikan" id="mikan" aria-label="みかんを増やす"></button>
+      </div>
+      <div class="boost" id="boost"></div>
+      <div class="shop" id="shop"></div>
+    </main>
+    <p class="game-hint" id="hint">みかんをタップ。たまったら道具を買おう</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>こたつのみかんをタップすると 1 個増えます。増えたみかんで道具を買うと、タップの数が増えたり、勝手に増えたりします。</p>
+      <p>ときどき出る<b>金のみかん</b>をタップすると、10 秒だけ 7 倍。<b>くさったみかん</b>は 4 秒以内にタップして捨てないと、手持ちが 1 割くさります。</p>
+      <p>制限時間は 3 分。それまでに増やした数（使った分もふくむ）で勝負します。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'mikan-zoushoku';
+    const NAME = 'みかんが増えすぎる';
+    const DURATION = 180;
+    const GROWTH = 1.13;
+    // tap: added per tap, rate: added per second
+    const ITEMS = [
+      { key: 'finger', name: '指サック', desc: '1 タップ +1 個', base: 15, tap: 1 },
+      { key: 'grandkid', name: '孫', desc: '毎秒 +1 個（むいてくれる）', base: 50, rate: 1 },
+      { key: 'kotatsu', name: 'こたつ増設', desc: '毎秒 +8 個', base: 400, rate: 8 },
+      { key: 'glove', name: '軍手（両手）', desc: '1 タップ +20 個', base: 1500, tap: 20 },
+      { key: 'farm', name: 'みかん畑', desc: '毎秒 +60 個', base: 3000, rate: 60 },
+      { key: 'box', name: '段ボール工場', desc: '毎秒 +900 個', base: 12000, rate: 900 },
+      { key: 'ehime', name: '蛇口からみかんジュース', desc: '毎秒 +9,000 個', base: 90000, rate: 9000 },
+      { key: 'orbit', name: 'みかん衛星', desc: '毎秒 +12万 個', base: 700000, rate: 120000 },
+      { key: 'winter', name: '冬が終わらない', desc: '毎秒 +150万 個', base: 6000000, rate: 1500000 },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const $time = $('time'), $total = $('total'), $count = $('count'), $rate = $('rate'), $hint = $('hint');
+    const $field = $('field'), $mikan = $('mikan'), $shop = $('shop'), $boost = $('boost');
+    const help = document.querySelector('.help');
+
+    let st, running = false, lastNow = 0, raf = 0;
+
+    function fmt(n) {
+      n = Math.floor(n);
+      const units = [[1e12, '兆'], [1e8, '億'], [1e4, '万']];
+      for (const [v, u] of units) {
+        if (n >= v) { const x = n / v; return `${x >= 100 ? Math.floor(x) : x.toFixed(1).replace(/\.0$/, '')}${u}`; }
+      }
+      return n.toLocaleString('ja-JP');
+    }
+
+    const cost = (it) => Math.ceil(it.base * GROWTH ** st.owned[it.key]);
+    const perTap = () => 1 + ITEMS.reduce((s, it) => s + (it.tap || 0) * st.owned[it.key], 0);
+    const perSec = () => ITEMS.reduce((s, it) => s + (it.rate || 0) * st.owned[it.key], 0);
+    const mult = () => (st.boostLeft > 0 ? 7 : 1);
+
+    function add(n) { st.count += n; st.total += n; }
+
+    function buildShop() {
+      $shop.innerHTML = '';
+      for (const it of ITEMS) {
+        const b = document.createElement('button');
+        b.className = 'item';
+        b.dataset.key = it.key;
+        b.innerHTML = `<b></b><span class="cost num"></span><small>${it.desc}</small>`;
+        b.addEventListener('click', () => buy(it));
+        $shop.appendChild(b);
+      }
+    }
+
+    function buy(it) {
+      if (!running) return;
+      const c = cost(it);
+      if (st.count < c) return;
+      st.count -= c;
+      st.owned[it.key]++;
+      st.bought++;
+      vibrate(8);
+      draw();
+    }
+
+    function draw() {
+      $count.textContent = `${fmt(st.count)} 個`;
+      $total.textContent = fmt(st.total);
+      $rate.textContent = `毎秒 ${fmt(perSec() * mult())} 個 ・ 1 タップ ${fmt(perTap() * mult())} 個`;
+      const left = Math.max(0, Math.ceil(DURATION - st.t));
+      $time.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      $boost.textContent = st.boostLeft > 0 ? `金のみかん！ 7 倍 のこり ${Math.ceil(st.boostLeft)} 秒` : '';
+      $mikan.classList.toggle('gold', st.boostLeft > 0);
+      let shown = 0;
+      for (const b of $shop.children) {
+        const it = ITEMS.find((x) => x.key === b.dataset.key);
+        // reveal an item once the player has seen enough mikan for it (plus the next one as a teaser)
+        const visible = st.maxSeen >= it.base * 0.4 || shown < 2;
+        if (visible) shown++;
+        b.classList.toggle('hidden', !visible);
+        b.querySelector('b').textContent = `${it.name}${st.owned[it.key] ? ` ×${st.owned[it.key]}` : ''}`;
+        b.querySelector('.cost').textContent = `${fmt(cost(it))} 個`;
+        b.disabled = !running || st.count < cost(it);
+      }
+    }
+
+    function popAt(text, x, y) {
+      const p = document.createElement('span');
+      p.className = 'pop num';
+      p.textContent = text;
+      p.style.left = `${x}px`; p.style.top = `${y}px`;
+      $field.appendChild(p);
+      setTimeout(() => p.remove(), 700);
+    }
+
+    $mikan.addEventListener('pointerdown', (e) => {
+      if (!running) return;
+      const n = perTap() * mult();
+      add(n);
+      st.taps++;
+      const r = $field.getBoundingClientRect();
+      popAt(`+${fmt(n)}`, e.clientX - r.left - 10, e.clientY - r.top - 30);
+      draw();
+    });
+
+    function spawnEvent(kind) {
+      const b = document.createElement('button');
+      b.className = `event event--${kind}`;
+      b.textContent = kind === 'gold' ? '金の\nみかん' : 'くさった\nみかん';
+      b.style.whiteSpace = 'pre';
+      const w = $field.clientWidth;
+      const side = Math.random() < 0.5 ? 0.12 : 0.88;
+      b.style.left = `${w * side - 27}px`;
+      b.style.top = `${20 + Math.random() * 90}px`;
+      const ev = { kind, el: b, life: kind === 'gold' ? 3 : 4 };
+      b.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (!running) return;
+        if (kind === 'gold') { st.boostLeft = 10; st.golds++; vibrate([20, 30, 20]); $hint.textContent = '金のみかん！10 秒だけ 7 倍'; }
+        else { st.saved++; vibrate(10); $hint.textContent = 'くさったみかんを捨てた'; }
+        removeEvent(ev);
+      });
+      $field.appendChild(b);
+      st.events.push(ev);
+    }
+    function removeEvent(ev) { ev.el.remove(); st.events = st.events.filter((x) => x !== ev); }
+
+    function tick(dt) {
+      st.t += dt;
+      add(perSec() * mult() * dt);
+      st.maxSeen = Math.max(st.maxSeen, st.count);
+      if (st.boostLeft > 0) st.boostLeft = Math.max(0, st.boostLeft - dt);
+      st.nextGold -= dt; st.nextRot -= dt;
+      if (st.nextGold <= 0) { spawnEvent('gold'); st.nextGold = 22 + Math.random() * 16; }
+      if (st.nextRot <= 0 && st.t > 25) { spawnEvent('rot'); st.nextRot = 18 + Math.random() * 14; }
+      for (const ev of [...st.events]) {
+        ev.life -= dt;
+        if (ev.life <= 0) {
+          if (ev.kind === 'rot') {
+            const lost = st.count * 0.1;
+            st.count -= lost; st.rotted++;
+            $hint.textContent = `くさった… ${fmt(lost)} 個だめになった`;
+            vibrate(40);
+          }
+          removeEvent(ev);
+        }
+      }
+      if (st.t >= DURATION) finish();
+    }
+
+    function loop(now) {
+      if (!running) return;
+      if (lastNow && !help.open) tick(Math.min(0.25, (now - lastNow) / 1000)); // pause while the help is open
+      lastNow = now;
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
+
+    function reset() {
+      cancelAnimationFrame(raf);
+      if (st) st.events.forEach((ev) => ev.el.remove());
+      st = {
+        t: 0, count: 0, total: 0, maxSeen: 0, taps: 0, bought: 0, boostLeft: 0,
+        nextGold: 15, nextRot: 30, events: [], golds: 0, rotted: 0, saved: 0,
+        owned: Object.fromEntries(ITEMS.map((it) => [it.key, 0])),
+      };
+      $hint.textContent = 'みかんをタップ。たまったら道具を買おう';
+      running = true; lastNow = 0;
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
+
+    function finish() {
+      running = false;
+      cancelAnimationFrame(raf);
+      st.events.forEach((ev) => ev.el.remove()); st.events = [];
+      draw();
+      const total = Math.floor(st.total);
+      const rec = recordPlay(ID, { mode: 'free', score: total });
+      const top = [...ITEMS].reverse().find((it) => st.owned[it.key] > 0);
+      const title = total < 1e4 ? 'こたつの住人' : total < 1e6 ? '八百屋の店先' : total < 1e7 ? 'みかん農家' : total < 1e8 ? 'みかん王' : total < 1e9 ? 'みかん帝国' : 'みかん星の神';
+      showResult({
+        title,
+        score: `${fmt(total)} 個`,
+        sub: `3 分で増やした数` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${fmt(rec.best)} 個`),
+        shareText: `Gamuni ${NAME}\n🍊 3分で ${fmt(total)} 個\n最強の道具: ${top ? top.name : '素手'}\n金のみかん ${st.golds} 回 ・ くさらせた ${st.rotted} 回\n${title}`,
+        onRetry: reset,
+      });
+    }
+
+    buildShop();
+    // test hook: advance the game without real time
+    window.__game = { get state() { return st; }, sim(sec) { for (let i = 0; i < sec * 10 && running; i++) tick(0.1); draw(); }, buy: (k) => buy(ITEMS.find((it) => it.key === k)), tap: () => { add(perTap() * mult()); st.taps++; } };
+    initShell({ onModeChange: () => reset() });
+    registerSW();
+  </script>
+</body>
+</html>

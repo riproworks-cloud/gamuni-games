@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>どんぶり勘定検定 - Gamuni Games</title>
+  <meta name="description" content="一瞬だけ見える豆の数を当てる。目分量のズレを競う1分ゲーム。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/meburyo/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/meburyo/">
+  <meta property="og:title" content="どんぶり勘定検定 - Gamuni Games">
+  <meta property="og:description" content="一瞬だけ見える豆、いくつあった？ あなたの目分量に称号をつけます。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/meburyo.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .game-stage { gap: 8px; }
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    #tray { width: min(88vw, 340px); aspect-ratio: 1; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 50%; }
+    /* Short screens: once the beans are gone, the empty plate gives its room to the number pad. */
+    .game-stage:has(#pad:not([hidden])) #tray { width: min(88vw, 340px, calc(100dvh - 435px)); }
+    @media (max-height: 620px) { .game-stage:has(#pad:not([hidden])) #tray { width: min(88vw, 340px, calc(100dvh - 390px)); } }
+    .answer { font-size: min(2.2rem, 8.2vw); min-height: 1.3em; letter-spacing: .05em; }
+    .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(88vw, 300px); }
+    .pad button { height: 46px; font-size: 1.2rem; border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-text); border-radius: 6px; }
+    .pad button.ok { background: var(--c-accent); color: var(--c-accent-ink); border-color: var(--c-accent); }
+    .pad[hidden] { display: none; }
+  </style>
+</head>
+<body class="game-page" data-cat="care">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">どんぶり勘定検定</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="info"><span><span class="num" id="round">1</span> / 5 問</span><span>平均ズレ <b class="num" id="avg">-</b></span></div>
+      <canvas id="tray" width="600" height="600" aria-label="豆のお皿"></canvas>
+      <div class="answer num" id="answer"></div>
+      <button class="btn btn--primary" id="go">見る</button>
+      <div class="pad" id="pad" hidden>
+        <button>1</button><button>2</button><button>3</button>
+        <button>4</button><button>5</button><button>6</button>
+        <button>7</button><button>8</button><button>9</button>
+        <button data-k="del">⌫</button><button>0</button><button class="ok" data-k="ok">決定</button>
+      </div>
+    </main>
+    <p class="game-hint" id="hint">「見る」を押すと、豆が一瞬だけ見えます</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>「見る」を押すと、お皿の豆が 1 秒ほど見えて消えます。いくつあったかを数字で答えてください。</p>
+      <p>全 5 問。問題が進むほど豆が増え、見える時間が短くなります。正解とのズレ（%）の平均で勝負します。</p>
+      <p>数えきれない数なので、ひとかたまりの数から全体を見積もるのがコツです。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'meburyo';
+    const NAME = 'どんぶり勘定検定';
+    const LEVELS = [[6, 12, 1200], [12, 24, 1100], [20, 40, 1000], [35, 60, 900], [55, 99, 800]]; // min, max, show ms
+    const S = 600;
+
+    const cv = document.getElementById('tray');
+    const ctx = cv.getContext('2d');
+    const $round = document.getElementById('round');
+    const $avg = document.getElementById('avg');
+    const $answer = document.getElementById('answer');
+    const $go = document.getElementById('go');
+    const $pad = document.getElementById('pad');
+    const $hint = document.getElementById('hint');
+
+    let round = 0, errors = [], count = 0, beans = [], input = '';
+
+    function makeBeans(n) {
+      const out = [];
+      let guard = 0;
+      while (out.length < n && guard++ < 20000) {
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 245;
+        const b = { x: S / 2 + Math.cos(a) * r, y: S / 2 + Math.sin(a) * r, rot: Math.random() * Math.PI };
+        if (out.every((o) => Math.hypot(o.x - b.x, o.y - b.y) > 30)) out.push(b);
+      }
+      return out;
+    }
+    function plateBg() {
+      ctx.clearRect(0, 0, S, S);
+      ctx.beginPath(); ctx.arc(S / 2, S / 2, 285, 0, 7); ctx.fillStyle = '#efe8da'; ctx.fill();
+    }
+    function drawBeans() {
+      plateBg();
+      for (const b of beans) {
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+        ctx.beginPath(); ctx.ellipse(0, 0, 14, 10, 0, 0, 7); ctx.fillStyle = '#9b5a2c'; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(-3, -3, 5, 3, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function setInput(v) { input = v; $answer.textContent = input || '　'; }
+
+    function nextRound() {
+      const [lo, hi] = LEVELS[round];
+      count = lo + Math.floor(Math.random() * (hi - lo + 1));
+      beans = makeBeans(count);
+      count = beans.length;
+      $round.textContent = round + 1;
+      plateBg();
+      setInput('');
+      $answer.textContent = '';
+      $pad.hidden = true;
+      $go.hidden = false;
+      $hint.textContent = '「見る」を押すと、豆が一瞬だけ見えます';
+    }
+    function reset() { round = 0; errors = []; $avg.textContent = '-'; nextRound(); }
+
+    $go.addEventListener('click', () => {
+      $go.hidden = true;
+      drawBeans();
+      setTimeout(() => { plateBg(); $pad.hidden = false; setInput(''); $hint.textContent = 'いくつあった？'; }, LEVELS[round][2]);
+    });
+
+    $pad.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      vibrate(5);
+      const k = btn.dataset.k;
+      if (k === 'del') return setInput(input.slice(0, -1));
+      if (k === 'ok') {
+        if (!input) return;
+        const ans = Number(input);
+        const err = (Math.abs(ans - count) / count) * 100;
+        errors.push(err);
+        $pad.hidden = true;
+        drawBeans();
+        $answer.textContent = `正解 ${count}（あなた ${ans}）`;
+        $hint.textContent = err === 0 ? 'ぴったり！' : err < 10 ? 'いい目分量！' : err < 25 ? 'まあまあ' : 'だいぶズレた';
+        $avg.textContent = `${(errors.reduce((s, x) => s + x, 0) / errors.length).toFixed(1)}%`;
+        setTimeout(() => { round++; round < LEVELS.length ? nextRound() : finish(); }, 1800);
+        return;
+      }
+      if (input.length < 3) setInput((input + btn.textContent).replace(/^0+/, ''));
+    });
+
+    function finish() {
+      const avg = errors.reduce((s, x) => s + x, 0) / errors.length;
+      const rec = recordPlay(ID, { mode: 'free', score: Number(avg.toFixed(1)), lowerIsBetter: true });
+      const title = avg < 5 ? '計量カップの目' : avg < 12 ? '目利き' : avg < 25 ? 'ふつうの目' : 'どんぶり勘定';
+      showResult({
+        title,
+        score: `ズレ ${avg.toFixed(1)}%`,
+        sub: '5 問の平均' + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best}%`),
+        shareText: `Gamuni ${NAME}\n🫘 平均ズレ ${avg.toFixed(1)}%\n${errors.map((e) => (e < 10 ? '🟩' : e < 25 ? '🟨' : '🟥')).join('')}\n${title}`,
+        onRetry: reset,
+      });
+    }
+
+    initShell({ onModeChange: () => reset() });
+    registerSW();
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Night arcade: neon frame and the pixel cursor. -->
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="9" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="56" fill="#13111b"/>
+  <rect x="72" y="72" width="368" height="368" fill="none" stroke="#ff4f9a" stroke-width="20" filter="url(#glow)"/>
+  <rect x="104" y="104" width="304" height="304" fill="none" stroke="#3d3856" stroke-width="6"/>
+  <g fill="#ffd84a" filter="url(#glow)">
+    <rect x="196" y="124" width="24" height="264"/><rect x="220" y="148" width="24" height="216"/><rect x="244" y="172" width="24" height="168"/><rect x="268" y="196" width="24" height="120"/><rect x="292" y="220" width="24" height="72"/><rect x="316" y="244" width="24" height="24"/>
+  </g>
+</svg>

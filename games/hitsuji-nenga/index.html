@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ひつじの年賀状 - Gamuni Games</title>
+  <meta name="description" content="20秒で年賀状に指でひつじを描く。くるくる線の数、大きさ、顔で採点して、新年の運勢が出る。">
+  <meta name="theme-color" content="#3a2a22">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/hitsuji-nenga/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/hitsuji-nenga/">
+  <meta property="og:title" content="ひつじの年賀状 - Gamuni Games">
+  <meta property="og:description" content="2027年はひつじ年。20秒で年賀状に指でひつじを描く。くるくる線の数、大きさ、顔で採点して、新年の運勢が出る。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/hitsuji-nenga.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    #card { width: min(92vw, 360px); aspect-ratio: 3 / 4; max-height: 54vh; touch-action: none; border-radius: var(--radius-s); background: #efe6d2; display: block; margin-top: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+    .tools { display: flex; gap: 6px; width: min(92vw, 360px); margin-top: 8px; }
+    .tools .btn { flex: 1; min-height: 46px; padding: 0 2px; font-size: .88rem; letter-spacing: 0; white-space: nowrap; }
+    .pen.is-on { outline: 3px solid #c23b22; outline-offset: -3px; font-weight: 700; }
+    .done { width: min(92vw, 360px); margin-top: 6px; min-height: 48px; font-size: 1.05rem; font-weight: 700; }
+  </style>
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">ひつじの年賀状</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="info"><span>のこり <b class="num" id="time">20.0</b> 秒</span><span>くるくる <b class="num" id="curls">0</b> 回</span></div>
+      <canvas id="card" width="360" height="480" aria-label="ひつじを描く年賀状"></canvas>
+      <div class="tools">
+        <button class="btn pen is-on" type="button" data-pen="wool">白い毛</button>
+        <button class="btn pen" type="button" data-pen="ink">黒（顔・足）</button>
+        <button class="btn" type="button" id="clear">ぜんぶ消す</button>
+      </div>
+      <button class="btn btn--primary done" type="button" id="done">かけた！</button>
+    </main>
+    <p class="game-hint" id="hint">くるくる線で、もこもこの毛を描こう</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>2027 年はひつじ年。年賀状のわくの中に、指でひつじを描きます。描きはじめてから 20 秒で締め切りです。</p>
+      <p>採点するのは 3 つ。「白い毛」のくるくる線の回数（もこもこ度）、ひつじの大きさとかたち、「黒」で描いた顔があるか。わくからはみ出すと減点です。</p>
+      <p>ジグザグに往復しても、くるくるには数えません。同じ向きに回る線だけが数えられます。</p>
+      <p>描き終わったら「かけた！」。点数で新年の運勢が決まります。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'hitsuji-nenga';
+    const NAME = 'ひつじの年賀状';
+    const LIMIT = 20;                                // seconds from the first stroke
+    const FR = { x: 20, y: 64, w: 320, h: 360 };     // drawing frame on the card
+    const STEP = 5;                                  // resample spacing (px) for curl counting
+    const TAU = Math.PI * 2;
+
+    const cv = document.getElementById('card');
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const $time = document.getElementById('time');
+    const $curls = document.getElementById('curls');
+    const $hint = document.getElementById('hint');
+    const $done = document.getElementById('done');
+    const $clear = document.getElementById('clear');
+    const $pens = [...document.querySelectorAll('.pen')];
+
+    let strokes, cur, pen, t, started, over, raf, last, result;
+
+    function reset() {
+      cancelAnimationFrame(raf);
+      strokes = []; cur = null; t = 0; started = false; over = false; result = null;
+      setPen('wool');
+      $done.disabled = false; $clear.disabled = false;
+      $hint.textContent = 'くるくる線で、もこもこの毛を描こう';
+      updateHud(); draw();
+      last = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+
+    function setPen(p) {
+      pen = p;
+      for (const b of $pens) b.classList.toggle('is-on', b.dataset.pen === p);
+    }
+
+    function totalCurls() {
+      let n = 0;
+      for (const s of strokes) if (s.pen === 'wool') n += s.curls;
+      return n;
+    }
+
+    function updateHud() {
+      $time.textContent = Math.max(0, LIMIT - t).toFixed(1);
+      $curls.textContent = totalCurls();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (started && !over) {
+        t += dt;
+        if (t >= LIMIT) { t = LIMIT; updateHud(); finish(); return; }
+        updateHud();
+        if (LIMIT - t < 5) $hint.textContent = 'もうすぐ締め切り！';
+      }
+      if (!over) raf = requestAnimationFrame(loop);
+    }
+
+    // ---------- input ----------
+    function toCanvas(e) {
+      const r = cv.getBoundingClientRect();
+      return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+    }
+
+    // Feed a raw point into a stroke: resample at STEP px and accumulate signed turning.
+    // Every full turn in the same direction counts as one curl, so zigzags cancel out.
+    function feed(s, x, y) {
+      s.pts.push({ x, y });
+      let dx = x - s.rx, dy = y - s.ry, d = Math.hypot(dx, dy);
+      while (d >= STEP) {
+        const nx = s.rx + (dx / d) * STEP, ny = s.ry + (dy / d) * STEP;
+        const a = Math.atan2(ny - s.ry, nx - s.rx);
+        if (s.angle != null) {
+          let da = a - s.angle;
+          while (da > Math.PI) da -= TAU;
+          while (da < -Math.PI) da += TAU;
+          // Ignore hard reversals (going back over the line), they are not curls.
+          if (Math.abs(da) < 2.4) {
+            s.acc += da;
+            if (Math.abs(s.acc) >= TAU) { s.curls++; s.acc -= Math.sign(s.acc) * TAU; if (s.pen === 'wool') vibrate(4); }
+          }
+        }
+        s.angle = a; s.rx = nx; s.ry = ny;
+        dx = x - s.rx; dy = y - s.ry; d = Math.hypot(dx, dy);
+      }
+    }
+
+    cv.addEventListener('pointerdown', (e) => {
+      if (over) return;
+      e.preventDefault();
+      cv.setPointerCapture?.(e.pointerId);
+      if (!started) { started = true; last = performance.now(); }
+      const p = toCanvas(e);
+      cur = { pen, pts: [p], rx: p.x, ry: p.y, angle: null, acc: 0, curls: 0 };
+      strokes.push(cur);
+      draw();
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!cur || over) return;
+      const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of (list.length ? list : [e])) {
+        const p = toCanvas(ev);
+        const q = cur.pts[cur.pts.length - 1];
+        if (Math.hypot(p.x - q.x, p.y - q.y) >= 2) feed(cur, p.x, p.y);
+      }
+      updateHud(); draw();
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(ev, () => { cur = null; });
+
+    for (const b of $pens) b.addEventListener('click', () => { if (!over) setPen(b.dataset.pen); });
+    $clear.addEventListener('click', () => { if (over) return; strokes = []; cur = null; updateHud(); draw(); });
+    $done.addEventListener('click', () => { if (!over) finish(); });
+
+    // ---------- drawing ----------
+    function strokePath(s) {
+      ctx.beginPath();
+      ctx.moveTo(s.pts[0].x, s.pts[0].y);
+      if (s.pts.length === 1) ctx.lineTo(s.pts[0].x + 0.1, s.pts[0].y);
+      for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i].x, s.pts[i].y);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, W, H);
+      // Postcard details
+      ctx.strokeStyle = '#c23b22'; ctx.lineWidth = 1.5;
+      for (let i = 0; i < 7; i++) ctx.strokeRect(150 + i * 26, 16, 20, 26);
+      ctx.fillStyle = '#b9ad94'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'left';
+      if (!over) ctx.fillText('2027 ひつじ年', 22, 36);
+      // Frame
+      ctx.setLineDash([6, 6]); ctx.strokeStyle = '#b9ad94'; ctx.lineWidth = 2;
+      ctx.strokeRect(FR.x, FR.y, FR.w, FR.h); ctx.setLineDash([]);
+      // Ink: wool gets a grey rim first, so overlapping loops read as one fluffy mass
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const s of strokes) if (s.pen === 'wool') { ctx.strokeStyle = '#8f877a'; ctx.lineWidth = 10; strokePath(s); ctx.stroke(); }
+      for (const s of strokes) if (s.pen === 'wool') { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; strokePath(s); ctx.stroke(); }
+      for (const s of strokes) if (s.pen === 'ink') { ctx.strokeStyle = '#2b2320'; ctx.lineWidth = 4; strokePath(s); ctx.stroke(); }
+
+      if (!started) {
+        ctx.fillStyle = 'rgba(80,64,48,.7)'; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('ここに指でひつじを描く', W / 2, FR.y + FR.h / 2);
+        ctx.font = '13px system-ui, sans-serif';
+        ctx.fillText('描きはじめると 20 秒スタート', W / 2, FR.y + FR.h / 2 + 24);
+      }
+      if (over && result) drawStamp();
+      ctx.textAlign = 'left';
+    }
+
+    function drawStamp() {
+      ctx.fillStyle = '#c23b22'; ctx.font = 'bold 26px "Hiragino Mincho ProN", "Yu Mincho", serif'; ctx.textAlign = 'left';
+      ctx.fillText('謹賀新年', 22, 46);
+      ctx.fillStyle = '#6b5d48'; ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText('二〇二七年 元旦', 24, 450);
+      // Fortune seal
+      ctx.save(); ctx.translate(300, 446); ctx.rotate(-0.12);
+      ctx.strokeStyle = '#c23b22'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, TAU); ctx.stroke();
+      ctx.fillStyle = '#c23b22'; ctx.font = 'bold 17px "Hiragino Mincho ProN", "Yu Mincho", serif'; ctx.textAlign = 'center';
+      ctx.fillText(result.fortune, 0, 6);
+      ctx.restore();
+    }
+
+    // ---------- scoring ----------
+    function evaluate() {
+      const wool = strokes.filter((s) => s.pen === 'wool');
+      const ink = strokes.filter((s) => s.pen === 'ink');
+      const curls = totalCurls();
+      let all = 0, out = 0;
+      for (const s of strokes) for (const p of s.pts) {
+        all++;
+        if (p.x < FR.x || p.x > FR.x + FR.w || p.y < FR.y || p.y > FR.y + FR.h) out++;
+      }
+      const box = (list) => {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, n = 0;
+        for (const s of list) for (const p of s.pts) { n++; x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+        return n ? { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 } : null;
+      };
+      const len = (list) => list.reduce((a, s) => a + s.pts.reduce((b, p, i) => b + (i ? Math.hypot(p.x - s.pts[i - 1].x, p.y - s.pts[i - 1].y) : 0), 0), 0);
+      const wb = box(wool);
+
+      // Fluffiness: one point per 0.625 curls, up to 50.
+      const moko = Math.min(50, Math.round(curls * 1.6));
+
+      // Size: share of the frame covered by the wool's bounding box.
+      const area = wb ? (Math.min(wb.w, FR.w) * Math.min(wb.h, FR.h)) / (FR.w * FR.h) : 0;
+      let size = 0;
+      if (area >= 0.25 && area <= 0.7) size = 25;
+      else if (area > 0.08 && area < 0.25) size = Math.round(((area - 0.08) / 0.17) * 25);
+      else if (area > 0.7) size = Math.round(25 - ((area - 0.7) / 0.3) * 13);
+      // Shape: a sheep's body is a bit wider than tall.
+      const aspect = wb && wb.h > 0 ? wb.w / wb.h : 0;
+      let shape = !wb || area < 0.03 ? 0 : aspect >= 0.9 && aspect <= 2.0 ? 10 : 4;
+      // Straight scribbles are not a sheep yet: halve the size and shape points.
+      if (curls < 3) { size = Math.round(size / 2); shape = Math.round(shape / 2); }
+
+      // Face: some black ink close to the wool.
+      const ib = box(ink);
+      const near = ib && wb && ib.x1 > wb.x0 - 50 && ib.x0 < wb.x1 + 50 && ib.y1 > wb.y0 - 50 && ib.y0 < wb.y1 + 50;
+      const face = ib && len(ink) >= 40 && near ? 15 : 0;
+
+      const outRatio = all ? out / all : 0;
+      const penalty = Math.min(20, Math.round(outRatio * 60));
+      const score = Math.max(0, moko + size + shape + face - penalty);
+
+      const fortune = score >= 85 ? '大吉' : score >= 70 ? '中吉' : score >= 50 ? '小吉' : score >= 30 ? '吉' : '末吉';
+      let title;
+      if (!wool.length) title = ink.length ? '黒ひつじ' : '白紙の年賀状';
+      else if (curls < 3) title = 'ほぼヤギ';
+      else if (area < 0.08) title = '毛玉';
+      else if (penalty >= 10) title = 'はみ出しひつじ';
+      else if (score >= 90) title = 'もこもこ名人';
+      else if (score >= 75) title = 'ふわふわのひつじ';
+      else if (score >= 55) title = 'ちゃんとひつじ';
+      else if (score >= 35) title = 'がんばったひつじ';
+      else title = 'なにかの動物';
+      const sizeWord = !wb ? 'なし' : area < 0.08 ? '小さすぎ' : area < 0.25 ? '小さめ' : area <= 0.7 ? 'ちょうどいい' : '大きすぎ';
+      return { score, fortune, title, curls, moko, size, shape, face, penalty, sizeWord, area };
+    }
+
+    // ---------- result ----------
+    function finish() {
+      over = true; cur = null;
+      cancelAnimationFrame(raf);
+      $done.disabled = true; $clear.disabled = true;
+      result = evaluate();
+      draw();
+      vibrate([20, 40, 20]);
+      const r = result;
+      const rec = recordPlay(ID, { mode: 'free', score: r.score, detail: { curls: r.curls, fortune: r.fortune } });
+      const used = started ? Math.min(LIMIT, t).toFixed(1) : '0.0';
+      const parts = [`もこもこ ${r.moko}/50`, `大きさ ${r.size + r.shape}/35`, `顔 ${r.face}/15`];
+      if (r.penalty) parts.push(`はみ出し -${r.penalty}`);
+      showResult({
+        title: `${r.fortune}・${r.title}`,
+        score: `${r.score} 点`,
+        sub: `${parts.map((p) => p.replace(/ /g, '\u00a0')).join(' ・ ')} ・ ${used}\u00a0秒` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best} 点`),
+        shareText: `Gamuni ${NAME}\n🐑 ${r.score} 点（${r.fortune}）\n🌀 くるくる ${r.curls} 回 ・ 📏 ${r.sizeWord}\n${r.face ? '👀 顔あり ・ ' : ''}${r.title}`,
+        onRetry: reset,
+      });
+      $hint.textContent = '年賀状のできあがり';
+    }
+
+    initShell({ onModeChange: () => reset() });
+    registerSW();
+  </script>
+</body>
+</html>

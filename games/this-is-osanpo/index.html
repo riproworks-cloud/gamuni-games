@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ThisIsOSANPO - Gamuni Games</title>
+  <meta name="description" content="1匹の犬の首輪にみんなでリードをつないで、言うことを聞かない犬とゴールを目指す協力パーティーゲーム。PCのブラウザで遊べます。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/this-is-osanpo/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/this-is-osanpo/">
+  <meta property="og:title" content="ThisIsOSANPO - Gamuni Games">
+  <meta property="og:description" content="言うことを聞かない犬に振り回される、みんなでおさんぽ。PC向け。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/this-is-osanpo.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .hero { margin-top: 12px; padding: 28px 20px; border-radius: var(--radius); background: var(--c-accent-soft); text-align: center; }
+    .hero .emoji { font-size: 4rem; line-height: 1; }
+    .hero h1 { margin: 8px 0 4px; font-size: 1.5rem; }
+    .hero p { margin: 0 0 16px; }
+    .warn { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-s); background: var(--c-surface); border: 1px solid var(--c-line); font-size: .9rem; }
+    .info h2 { font-size: 1.05rem; margin: 24px 0 8px; }
+    .info p, .info li { font-size: .95rem; }
+    kbd { font-family: var(--font-num); background: var(--c-surface); border: 1px solid var(--c-line); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; font-size: .85em; }
+  </style>
+</head>
+<body data-cat="deep">
+  <main class="portal" style="max-width:680px">
+    <a class="btn" href="../../#deep">← トップへ</a>
+    <section class="hero">
+      <div class="seal-mark" aria-hidden="true">犬</div>
+      <h1>ThisIsOSANPO</h1>
+      <p class="muted">1〜4 人 ・ PC 向け</p>
+      <a class="btn btn--primary" href="play/" id="play">あそぶ（PC）</a>
+    </section>
+    <p class="warn" id="mobile-warn" hidden>このゲームは <b>PC のブラウザ（キーボード・ゲームパッド）</b>向けです。スマホではタッチ操作ができません。</p>
+    <p class="warn">読み込むデータが大きいので、初回は少し時間がかかります。Chrome・Edge などの新しいブラウザで遊んでください。</p>
+
+    <section class="info">
+      <h2>どんなゲーム？</h2>
+      <p>1 匹の犬の首輪に、飼い主みんながそれぞれ自分のリードをつないでお散歩します。犬は言うことを聞かず、走りながらフンもします。傘でガードしたり網でキャッチしたりしながら、置いていかれないようにゴールを目指す協力ゲームです。</p>
+
+      <h2>操作（キーボード）</h2>
+      <ul>
+        <li>移動: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> または矢印キー</li>
+        <li>踏ん張る: <kbd>Shift</kbd> ／ リードを引く: <kbd>Space</kbd></li>
+        <li>なだめる: <kbd>E</kbd> ／ 掛け声: <kbd>Q</kbd> ／ 骨: <kbd>F</kbd> ／ 片付け: <kbd>C</kbd></li>
+        <li>傘: <kbd>1</kbd> ／ 網: <kbd>2</kbd>（長押しで構える）</li>
+      </ul>
+      <h2>みんなで遊ぶ</h2>
+      <p>ゲームパッドをつないでボタンを押すと、飼い主として参加できます（最大 4 人）。Select を押すか抜くとキーボードに戻ります。</p>
+
+      <p class="note">開発中のため、操作や中身は今後変わります。</p>
+    </section>
+  </main>
+  <script>
+    if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {
+      document.getElementById('mobile-warn').hidden = false;
+      document.getElementById('play').textContent = 'あそぶ（PC 向け）';
+    }
+  </script>
+</body>
+</html>

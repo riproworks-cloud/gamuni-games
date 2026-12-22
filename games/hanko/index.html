@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>決裁が終わらない - Gamuni Games</title>
+  <meta name="description" content="次々に流れてくる書類の枠に、まっすぐハンコを押す3Dのおバカゲーム。押してはいけない書類もまぎれています。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/hanko/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/hanko/">
+  <meta property="og:title" content="決裁が終わらない - Gamuni Games">
+  <meta property="og:description" content="流れてくる書類の枠に、まっすぐハンコを押す。押してはいけない書類もある。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/hanko.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/baka.css">
+  <style>
+    .ink { position: absolute; left: 14px; bottom: 116px; width: 120px; padding: 4px 8px 7px; background: rgba(19, 17, 27, .8); pointer-events: none; color: #fff; font-weight: 700; font-size: .75rem; }
+    .ink div { height: 8px; border-radius: 4px; background: rgba(255,255,255,.5); overflow: hidden; margin-top: 3px; }
+    .ink i { display: block; height: 100%; width: 100%; background: #d6283c; }
+    .pad--stamp { flex: 1; height: 96px; font-size: 1.2rem; }
+  </style>
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">決裁が終わらない</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage" id="stage">
+      <canvas id="view" aria-label="ゲーム画面"></canvas>
+      <div class="hud">
+        <div><small>のこり</small><b class="num" id="time">45</b></div>
+        <div style="text-align:center"><small>処理した書類</small><b class="num" id="count">0</b></div>
+        <div style="text-align:right"><small>てんすう</small><b class="num" id="score">0</b></div>
+      </div>
+      <div class="callout" id="callout"></div>
+      <div class="ink">朱肉<div><i id="ink"></i></div></div>
+      <div class="pads">
+        <button class="pad" id="pad-ink" aria-label="朱肉をつける">朱肉</button>
+        <button class="pad pad--stamp" id="pad-stamp" aria-label="ハンコを押す">ポン！</button>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="box">
+          <h2>決裁が終わらない</h2>
+          <p>ふらふら動くハンコを、書類の「承認」の枠にまっすぐ押そう。<br>赤い「押すな」書類には押してはいけません。45 秒勝負。</p>
+          <button class="btn btn--primary" id="start-btn">はじめる</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>机に書類が次々と届きます。ハンコはふらふらと動き、向きも揺れています。「承認」の枠の真上に来て、まっすぐになった瞬間に「ポン！」（PC はスペース）。</p>
+      <p>枠の中心に近く、向きがまっすぐなほど高得点（1 枚最大 100 点）。書類は 3 秒ほどで下げられてしまいます。</p>
+      <p>赤い帯の「押すな」書類に押すと −150 点。押さずに見送れば +50 点です。</p>
+      <p>押すたびに朱肉が減り、印がかすれて点数も下がります。「朱肉」ボタン（PC は I キー）でつけ直しましょう。</p>
+      <h3>コツ</h3>
+      <p>ハンコの揺れには周期があります。1 回見送って、次に枠へ来るタイミングを読むと安定します。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">とじる</button>
+    </dialog>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script type="module">
+    import { initShell, showResult, recordPlay, getDaily, dailyRng, shareHeader, vibrate, registerSW } from '../../assets/js/core.js';
+    import { createStage, mat, box, woodTex, canvasTex, loop, sfx } from '../../assets/js/baka3d.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'hanko';
+    const NAME = '決裁が終わらない';
+    const T = window.THREE;
+    const $ = (id) => document.getElementById(id);
+
+    const OK_DOCS = [
+      '会議の議事録', '会議を開くための会議の申請', 'ハンコを押す許可の申請', 'この書類を読んだ証明',
+      '有給休暇（3分）', 'おやつ購入申請（あめ1個）', 'ハンコの向きの承認書', 'コピー機に名前をつける件',
+      '印鑑登録の登録', '机の引き出しの使用届', '昼休みを1分のばす件', '社内報（先月号）の確認',
+      'エレベーター「閉」ボタン増設', '傘立ての位置の変更', '書類を減らすための書類',
+    ];
+    const NG_DOCS = ['連帯保証人（知らない人）', '全財産をゆずる契約書', '退職届（あなたの）', '絶対に押さないでください', 'ハンコ禁止令'];
+    const GAME_TIME = 45, PW = 0.5, PH = 0.66; // paper size (m)
+
+    // ---------- scene: a cluttered office desk ----------
+    const stage3 = createStage($('view'), { bg: 0x3a3632, fog: [3, 8], fov: 40, shadowSize: 1.4 });
+    const { scene, camera, sun, hemi } = stage3;
+    sun.position.set(-0.8, 2.2, 1.0); sun.intensity = 1.35; hemi.intensity = 0.5;
+    sun.shadow.camera.near = 0.2; sun.shadow.camera.far = 6;
+    const desk = new T.Mesh(new T.PlaneGeometry(4, 3), mat(0xffffff, 0.5, 0, { map: woodTex([2, 2], '#8d5f3a') }));
+    desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; scene.add(desk);
+    // Ink pad, coffee, pen, monitor foot, pile trays
+    const inkCase = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.03, 28), mat(0x1c1c1c, 0.3, 0.4));
+    inkCase.position.set(-0.34, 0.015, -0.3); inkCase.castShadow = true; scene.add(inkCase);
+    const inkFace = new T.Mesh(new T.CircleGeometry(0.06, 28), mat(0xb8142a, 0.6)); inkFace.rotation.x = -Math.PI / 2; inkFace.position.set(-0.34, 0.031, -0.3); scene.add(inkFace);
+    const cup = new T.Mesh(new T.CylinderGeometry(0.045, 0.04, 0.1, 24), mat(0xf4f1ea, 0.25)); cup.position.set(0.52, 0.05, 0.18); cup.castShadow = true; scene.add(cup);
+    const coffee = new T.Mesh(new T.CircleGeometry(0.04, 24), mat(0x2b1a10, 0.1)); coffee.rotation.x = -Math.PI / 2; coffee.position.set(0.52, 0.095, 0.18); scene.add(coffee);
+    const pen = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.15, 10), mat(0x1f3fa0, 0.3, 0.2)); pen.rotation.set(Math.PI / 2, 0, 0.7); pen.position.set(0.45, 0.006, -0.12); pen.castShadow = true; scene.add(pen);
+    box(0.5, 0.02, 0.25, mat(0x2a2a2a, 0.3, 0.5), 0, 0.01, -0.62);
+    box(0.06, 0.35, 0.04, mat(0x2a2a2a, 0.3, 0.5), 0, 0.18, -0.62);
+    const trayMat = mat(0x6d7f8f, 0.4, 0.3);
+    const doneTray = new T.Group(); doneTray.position.set(-0.6, 0, -0.2); scene.add(doneTray);
+    box(0.36, 0.012, 0.46, trayMat, 0, 0.006, 0, doneTray);
+    const missTray = new T.Group(); missTray.position.set(0.62, 0, -0.25); scene.add(missTray);
+    box(0.36, 0.012, 0.46, trayMat, 0, 0.006, 0, missTray);
+
+    // The stamp: wooden handle + red rubber face, held by a sleeve.
+    const stamp = new T.Group(); scene.add(stamp);
+    const handle = new T.Mesh(new T.CylinderGeometry(0.016, 0.02, 0.09, 20), mat(0xd9b27a, 0.45)); handle.position.y = 0.06; handle.castShadow = true;
+    const knob = new T.Mesh(new T.SphereGeometry(0.02, 16, 12), mat(0xd9b27a, 0.45)); knob.position.y = 0.11; knob.castShadow = true;
+    const face = new T.Mesh(new T.CylinderGeometry(0.021, 0.021, 0.018, 20), mat(0x22252a, 0.3, 0.3)); face.position.y = 0.009; face.castShadow = true;
+    const mark = new T.Mesh(new T.BoxGeometry(0.004, 0.02, 0.01), mat(0xd6283c, 0.5)); mark.position.set(0, 0.06, 0.019); // shows which way is up
+    stamp.add(handle, knob, face, mark);
+    const arm = new T.Mesh(new T.CylinderGeometry(0.03, 0.04, 1, 16), mat(0xf2f2ee, 0.85)); arm.geometry.translate(0, 0.5, 0); arm.castShadow = true; scene.add(arm);
+    const hand = new T.Mesh(new T.SphereGeometry(0.035, 16, 12), mat(0xf1c9a5, 0.55)); hand.scale.set(1, 0.8, 1.2); hand.castShadow = true; scene.add(hand);
+    // Aim guide on the paper: where the seal will land, with a notch showing its top.
+    const aim = new T.Group(); scene.add(aim);
+    const aimMat = new T.MeshBasicMaterial({ color: 0xd6283c, transparent: true, opacity: 0.35, depthWrite: false });
+    const aimRing = new T.Mesh(new T.RingGeometry(0.019, 0.023, 32), aimMat); aimRing.rotation.x = -Math.PI / 2;
+    const aimNotch = new T.Mesh(new T.PlaneGeometry(0.004, 0.012), aimMat); aimNotch.rotation.x = -Math.PI / 2; aimNotch.position.z = -0.028;
+    aim.add(aimRing, aimNotch);
+    const shoulder = new T.Vector3(0.75, 0.42, 0.45);
+
+    camera.position.set(0, 1.05, 0.72);
+    const camLook = new T.Vector3(0, 0, -0.02);
+
+    // ---------- documents ----------
+    function drawDoc(g, w, h, doc) {
+      g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h);
+      if (doc.ng) { g.fillStyle = '#d62f3a'; g.fillRect(0, 0, w, h * 0.12); g.fillStyle = '#fff'; g.font = `bold ${w * 0.07}px sans-serif`; g.textAlign = 'center'; g.fillText('押すな', w / 2, h * 0.085); }
+      g.fillStyle = '#222'; g.textAlign = 'center'; g.font = `bold ${w * 0.062}px sans-serif`;
+      const words = doc.title;
+      const line = (s, y) => g.fillText(s, w / 2, y);
+      if (words.length > 12) { line(words.slice(0, 11), h * 0.22); line(words.slice(11), h * 0.3); } else line(words, h * 0.25);
+      g.fillStyle = 'rgba(0,0,0,.18)';
+      for (let i = 0; i < 9; i++) g.fillRect(w * 0.1, h * (0.38 + i * 0.045), w * (0.6 + Math.random() * 0.25), 3);
+      // The approval box
+      const bx = (doc.bx / PW + 0.5) * w, by = (doc.bz / PH + 0.5) * h, s = (doc.bs / PW) * w;
+      g.strokeStyle = '#333'; g.lineWidth = 3; g.strokeRect(bx - s / 2, by - s / 2, s, s);
+      g.fillStyle = '#333'; g.font = `${w * 0.035}px sans-serif`; g.fillText('承認', bx, by - s / 2 - 8);
+    }
+    function makeDoc(spec) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = Math.round(512 * PH / PW);
+      const g = c.getContext('2d');
+      drawDoc(g, c.width, c.height, spec);
+      const tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding; tex.anisotropy = 8;
+      const m = new T.Mesh(new T.BoxGeometry(PW, 0.002, PH), [
+        mat(0xf4f2ec, 0.9), mat(0xf4f2ec, 0.9), mat(0xffffff, 0.85, 0, { map: tex }), mat(0xf4f2ec, 0.9), mat(0xf4f2ec, 0.9), mat(0xf4f2ec, 0.9),
+      ]);
+      m.receiveShadow = true; m.castShadow = true;
+      m.userData = { canvas: c, ctx: g, tex };
+      scene.add(m);
+      return m;
+    }
+
+    // ---------- state ----------
+    let mode = 'daily', state = 'ready', rand = Math.random;
+    let time = 0, score = 0, count = 0, ink = 1, cur = null, queue = [], qi = 0, swayT = 0, drop = 0, reink = 0;
+    let stats = { good: 0, ok: 0, miss: 0, ngHit: 0, ngSkip: 0 };
+    const piles = { done: 0, miss: 0 };
+
+    function buildQueue() {
+      queue = [];
+      for (let i = 0; i < 40; i++) {
+        const ng = i > 2 && rand() < 0.18;
+        const size = i < 5 ? 0.11 : i < 12 ? 0.095 : 0.08;
+        queue.push({
+          ng,
+          title: ng ? NG_DOCS[Math.floor(rand() * NG_DOCS.length)] : OK_DOCS[Math.floor(rand() * OK_DOCS.length)],
+          bx: (rand() - 0.5) * (PW - 0.16), bz: 0.01 + rand() * 0.13, bs: size,
+          speed: 1 + Math.min(1.2, i * 0.045) + rand() * 0.2,
+          tilt: (rand() - 0.5) * 0.16,
+        });
+      }
+    }
+
+    function clearDesk() {
+      scene.children.filter((o) => o.userData?.canvas).forEach((o) => { scene.remove(o); o.userData.tex.dispose(); });
+      doneTray.children.slice(1).forEach((o) => doneTray.remove(o));
+      missTray.children.slice(1).forEach((o) => missTray.remove(o));
+      piles.done = 0; piles.miss = 0;
+    }
+
+    function reset() {
+      state = 'ready';
+      rand = mode === 'daily' ? dailyRng(ID) : Math.random;
+      buildQueue();
+      clearDesk();
+      time = 0; score = 0; count = 0; ink = 1; qi = 0; cur = null; drop = 0; reink = 0; swayT = 0;
+      stats = { good: 0, ok: 0, miss: 0, ngHit: 0, ngSkip: 0 };
+      $('time').textContent = String(GAME_TIME); $('count').textContent = '0'; $('score').textContent = '0';
+      $('callout').classList.remove('is-show');
+      const done = mode === 'daily' ? getDaily(ID) : null;
+      $('overlay').hidden = false;
+      $('start-btn').textContent = done ? `今日は ${done.score} 点。もう一度（記録なし）` : 'はじめる';
+    }
+    function start() { state = 'play'; $('overlay').hidden = true; nextDoc(); }
+
+    function nextDoc() {
+      const spec = queue[qi++ % queue.length];
+      const mesh = makeDoc(spec);
+      mesh.position.set(1.2, 0.004 + 0.0001 * qi, 0.02);
+      mesh.rotation.y = spec.tilt;
+      cur = { spec, mesh, t: 0, life: Math.max(2.6, 4.0 - qi * 0.04), stamped: false, phase: 'in' };
+    }
+
+    function callout(html, ms = 700) {
+      const c = $('callout'); c.innerHTML = html; c.classList.add('is-show');
+      clearTimeout(callout.t); callout.t = setTimeout(() => c.classList.remove('is-show'), ms);
+    }
+
+    // Stamp sway: a Lissajous path plus a wobbling yaw, faster on later documents.
+    function stampPose(t, speed) {
+      const w = 2.3 * speed;
+      return {
+        x: Math.sin(t * w) * 0.22 + Math.sin(t * w * 2.7) * 0.02,
+        z: 0.07 + Math.sin(t * w * 1.37 + 1.1) * 0.1,
+        yaw: Math.sin(t * w * 1.9 + 0.4) * 0.5,
+      };
+    }
+
+    function tick(dt) {
+      if (state === 'play') {
+        time += dt;
+        if (time >= GAME_TIME) return finish();
+      }
+      const speed = cur ? cur.spec.speed : 1;
+      swayT += dt * (drop > 0 || reink > 0 ? 0.15 : 1);
+      if (drop > 0) drop = Math.max(0, drop - dt);
+      if (reink > 0) { reink = Math.max(0, reink - dt); if (reink === 0) { ink = 1; } }
+      if (!cur) return;
+      cur.t += dt;
+      const m = cur.mesh;
+      if (cur.phase === 'in') {
+        m.position.x += (0 - m.position.x) * Math.min(1, dt * 12);
+        if (Math.abs(m.position.x) < 0.01) { m.position.x = 0; cur.phase = 'wait'; cur.t = 0; }
+      } else if (cur.phase === 'wait') {
+        if (cur.stamped && cur.t > 0.35) leave(true);
+        else if (!cur.stamped && cur.t > cur.life) {
+          if (cur.spec.ng) { score += 50; stats.ngSkip++; callout('よく我慢した！ +50'); sfx('bonk', 0.2); }
+          else { stats.miss++; callout('たまっていく…'); }
+          leave(cur.spec.ng);
+        }
+      } else if (cur.phase === 'out') {
+        const tgt = cur.toDone ? doneTray : missTray;
+        const pile = cur.toDone ? piles.done : piles.miss;
+        const goal = new T.Vector3(tgt.position.x, 0.014 + pile * 0.0035, tgt.position.z);
+        m.position.lerp(goal, Math.min(1, dt * 10));
+        m.scale.lerp(new T.Vector3(0.7, 1, 0.7), Math.min(1, dt * 10));
+        if (m.position.distanceTo(goal) < 0.01) {
+          scene.remove(m);
+          m.position.set(0, goal.y, 0); m.rotation.y += (Math.random() - 0.5) * 0.3;
+          tgt.add(m);
+          if (cur.toDone) piles.done++; else piles.miss++;
+          cur = null;
+          if (state === 'play') nextDoc();
+        }
+      }
+    }
+
+    function leave(toDone) {
+      cur.phase = 'out'; cur.toDone = toDone;
+      count++; $('count').textContent = String(count);
+      $('score').textContent = String(Math.round(score));
+    }
+
+    function stampNow() {
+      if (state !== 'play' || drop > 0 || reink > 0) return;
+      drop = 0.22;
+      sfx('stamp', 0.6); vibrate(15);
+      if (!cur || cur.phase !== 'wait' || cur.stamped) { stage3.shake(0.01); return; }
+      const p = stampPose(swayT, cur.spec.speed);
+      // Into the document's local frame (it may be slightly rotated on the desk).
+      const local = new T.Vector3(p.x, 0, p.z).sub(cur.mesh.position).applyAxisAngle(new T.Vector3(0, 1, 0), -cur.mesh.rotation.y);
+      const yawRel = p.yaw - cur.mesh.rotation.y;
+      cur.stamped = true; cur.t = 0;
+      // Paint the seal onto the paper.
+      const { ctx: g, canvas: c, tex } = cur.mesh.userData;
+      const px = (local.x / PW + 0.5) * c.width, py = (local.z / PH + 0.5) * c.height;
+      const r = (0.021 / PW) * c.width;
+      g.save(); g.translate(px, py); g.rotate(yawRel); g.globalAlpha = 0.25 + ink * 0.7;
+      g.strokeStyle = '#d6283c'; g.lineWidth = r * 0.14; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#d6283c'; g.font = `bold ${r * 0.95}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ガム', 0, 2);
+      g.restore(); tex.needsUpdate = true;
+      const usedInk = ink;
+      ink = Math.max(0, ink - 0.17);
+      if (cur.spec.ng) {
+        score -= 150; stats.ngHit++;
+        callout('押しちゃった！ −150'); stage3.shake(0.03); sfx('thud', 0.5); vibrate([30, 30, 60]);
+        return;
+      }
+      const dist = Math.hypot(local.x - cur.spec.bx, local.z - cur.spec.bz) / (cur.spec.bs / 2);
+      const ang = Math.abs(Math.atan2(Math.sin(yawRel), Math.cos(yawRel)));
+      let pts;
+      if (dist > 1.25) { pts = 5; callout('枠の外… +5'); stats.miss++; }
+      else {
+        const pos = Math.max(0, 1 - dist * 0.7), straight = Math.max(0, 1 - ang / 0.6);
+        pts = Math.round(100 * (0.55 * pos + 0.45 * straight) * (0.4 + 0.6 * usedInk));
+        if (pts >= 75) stats.good++; else stats.ok++;
+        callout(`${pts >= 80 ? 'お見事！' : ang > 0.3 ? 'ななめ…' : usedInk < 0.4 ? 'かすれてる…' : 'まあまあ'} +${pts}`);
+      }
+      score += pts;
+      $('score').textContent = String(Math.round(score));
+    }
+
+    function inkUp() {
+      if (state !== 'play' || drop > 0 || reink > 0) return;
+      reink = 0.45; sfx('stamp', 0.25);
+    }
+
+    function finish() {
+      if (state === 'over') return;
+      state = 'over';
+      const total = Math.max(0, Math.round(score));
+      const rec = recordPlay(ID, { mode, score: total, detail: stats });
+      const title = stats.ngHit >= 3 ? '何でも押す人' : total >= 1500 ? 'ハンコの鬼' : total >= 900 ? '頼れる決裁者' : total >= 400 ? '書類に埋もれ中' : '机が書類の山';
+      const marks = `💮${stats.good} ⭕${stats.ok} 📄${stats.miss} 🙅${stats.ngSkip} 💥${stats.ngHit}`;
+      setTimeout(() => showResult({
+        title, score: `${total} 点`,
+        sub: `きれい${stats.good}・まあまあ${stats.ok}・押しそびれ${stats.miss}・見送り${stats.ngSkip}・押しちゃダメ${stats.ngHit}${rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best} 点`}`,
+        shareText: `${shareHeader(NAME)}\n💮 ${total}点\n${marks}`,
+        onRetry: reset,
+      }), 500);
+    }
+
+    const _dir = new T.Vector3(), _up = new T.Vector3(0, 1, 0);
+    function draw(fdt) {
+      const speed = cur ? cur.spec.speed : 1;
+      let p = stampPose(swayT, speed);
+      let y = 0.16;
+      if (reink > 0) {
+        // Dip into the ink pad.
+        const k = Math.sin((1 - reink / 0.45) * Math.PI);
+        p = { x: p.x + (-0.34 - p.x) * Math.min(1, k * 1.6), z: p.z + (-0.3 - p.z) * Math.min(1, k * 1.6), yaw: p.yaw };
+        y = 0.16 - 0.15 * k;
+      } else if (drop > 0) {
+        const u = 1 - drop / 0.22;
+        y = 0.16 - 0.155 * (u < 0.35 ? u / 0.35 : Math.max(0, 1 - (u - 0.35) / 0.65));
+      }
+      stamp.position.set(p.x, Math.max(0.006, y), p.z);
+      stamp.rotation.y = -p.yaw;
+      aim.position.set(p.x, 0.008, p.z); aim.rotation.y = -p.yaw; aim.visible = state === 'play' && reink === 0;
+      const top = new T.Vector3(p.x, stamp.position.y + 0.12, p.z);
+      hand.position.copy(top);
+      _dir.subVectors(top, shoulder);
+      arm.position.copy(shoulder);
+      arm.scale.set(1, _dir.length(), 1);
+      arm.quaternion.setFromUnitVectors(_up, _dir.normalize());
+      $('ink').style.width = `${ink * 100}%`;
+      if (state === 'play') $('time').textContent = String(Math.ceil(GAME_TIME - time));
+      camera.position.set(0, 1.05, 0.72 + Math.max(0, 1.0 - camera.aspect) * 0.75);
+      camera.lookAt(camLook);
+      stage3.render(fdt);
+    }
+
+    // ---------- input ----------
+    const padStamp = $('pad-stamp'), padInk = $('pad-ink');
+    const press = (el, fn) => {
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('is-down'); fn(); });
+      const up = () => el.classList.remove('is-down');
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    };
+    press(padStamp, stampNow); press(padInk, inkUp);
+    $('view').addEventListener('pointerdown', (e) => { e.preventDefault(); stampNow(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (state === 'ready') start(); else stampNow(); }
+      if (e.key.toLowerCase() === 'i') inkUp();
+    });
+    $('start-btn').addEventListener('click', start);
+
+    initShell({ onModeChange: (m) => { mode = m; reset(); } });
+    loop(tick, draw);
+    registerSW();
+    window.__game = {
+      get state() { return state; }, get score() { return score; }, get stats() { return stats; }, get ink() { return ink; },
+      get cur() { return cur; }, pose: () => stampPose(swayT, cur ? cur.spec.speed : 1), stamp: stampNow, inkUp, start,
+      sim: (s) => { for (let i = 0; i < s * 120; i++) tick(1 / 120); },
+    };
+  </script>
+</body>
+</html>

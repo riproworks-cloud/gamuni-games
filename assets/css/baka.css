@@ -1,0 +1,37 @@
+/* Shared layout for the 3D "baka" games (canvas stage + HUD + start overlay + hold buttons). */
+.game-stage { padding: 0; position: relative; overflow: hidden; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.hud {
+  position: absolute; left: 12px; right: 12px; top: 10px; display: flex; justify-content: space-between; gap: 8px;
+  pointer-events: none; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); font-weight: 800;
+}
+.hud > div { background: rgba(12, 11, 18, .78); border: 2px solid var(--c-line); border-radius: var(--radius-s); padding: 2px 8px; min-width: 64px; }
+.hud b { font-size: 1.5rem; }
+.hud small { display: block; font-size: .7rem; opacity: .9; font-weight: 600; }
+.callout {
+  position: absolute; left: 50%; top: 76px; transform: translateX(-50%); pointer-events: none;
+  background: var(--c-night); color: var(--c-cursor); border: 2px solid var(--c-frame); border-radius: var(--radius-s); padding: 6px 16px;
+  font-family: var(--font-head); font-weight: 400; font-size: 1.15rem; text-align: center; box-shadow: 0 0 0 3px var(--c-night);
+  white-space: nowrap; opacity: 0; transition: opacity .2s;
+}
+.callout.is-show { opacity: 1; }
+.callout small { display: block; font-size: .75rem; color: var(--c-text); }
+.overlay {
+  position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px;
+  background: rgba(0,0,0,.3); color: #fff;
+}
+.overlay[hidden] { display: none; }
+.overlay .box { background: var(--c-surface); color: var(--c-text); border-radius: var(--radius); padding: 20px; max-width: 320px; box-shadow: var(--shadow); }
+.overlay h2 { margin: 0 0 8px; }
+.overlay p { margin: 0 0 14px; font-size: .9rem; }
+.pads { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: space-between; gap: 12px; padding: 0 14px; pointer-events: none; }
+.pad {
+  pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
+  min-width: 96px; height: 84px; border-radius: var(--radius-s); border: 2px solid var(--c-accent); font: inherit; font-family: var(--font-head); font-size: 1rem;
+  background: rgba(12, 11, 18, .88); color: var(--c-text);
+  box-shadow: 0 0 0 3px var(--c-night), inset 0 -4px 0 rgba(0, 0, 0, .4), 0 0 14px color-mix(in srgb, var(--c-accent) 50%, transparent);
+}
+.pad.is-down { background: var(--c-accent); color: var(--c-accent-ink); transform: translateY(2px); }
+.pad--wide { flex: 1; }
+.meter { position: absolute; left: 14px; right: 14px; bottom: 110px; height: 10px; border-radius: 0; background: var(--c-night); border: 2px solid var(--c-frame); pointer-events: none; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--c-accent); }

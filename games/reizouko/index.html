@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>閉まれ！冷蔵庫 - Gamuni Games</title>
+  <meta name="description" content="買ってきた食材を冷蔵庫に落として詰め込む。ドアが閉まれば成功の1分ゲーム。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/reizouko/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/reizouko/">
+  <meta property="og:title" content="閉まれ！冷蔵庫 - Gamuni Games">
+  <meta property="og:description" content="すいか、カレー鍋、ピザ。買いすぎた食材を詰めて、ドアが閉まれば勝ち。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/reizouko.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .game-stage { gap: 6px; padding-top: 6px; }
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    #view { height: min(62dvh, 560px); aspect-ratio: 3 / 4; touch-action: none; }
+    .ctrl { display: flex; gap: 8px; }
+  </style>
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">閉まれ！冷蔵庫</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="info"><span>入れた数 <b class="num" id="count">0</b> / 10</span><span>次: <span id="next"></span></span></div>
+      <canvas id="view" width="600" height="800" aria-label="冷蔵庫"></canvas>
+      <div class="ctrl">
+        <button class="btn" id="turn">↻ 向きを変える</button>
+        <button class="btn btn--primary" id="close">ドアを閉める</button>
+      </div>
+    </main>
+    <p class="game-hint" id="hint">左右に動かして、指を離すと落ちる</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>買ってきた食材が 1 つずつ冷蔵庫の上に出てきます。画面をなぞって左右に動かし、指を離すと落ちます。「↻」で縦横を入れ替えられます。</p>
+      <p>支えのない側に重心がはみ出すと、食材はずり落ちます。赤い点線（ドアの位置）より上にはみ出したら、ドアが閉まらず終わりです。</p>
+      <p>10 個全部入れるか、「ドアを閉める」を押したところで採点します。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'reizouko';
+    const NAME = '閉まれ！冷蔵庫';
+    const W = 600, H = 800;
+    const IN_L = 150, IN_R = 450, DOOR_Y = 160, FLOOR = 760, SPAWN_Y = 78;
+    const G = 1600;
+    const ITEMS = [
+      { n: '牛乳', e: '🥛', w: 60, h: 130, c: '#f4f4f0' },
+      { n: '卵', e: '🥚', w: 140, h: 45, c: '#f2e3c4' },
+      { n: 'キャベツ', e: '🥬', w: 100, h: 95, c: '#a8cf7a' },
+      { n: 'お茶', e: '🍵', w: 45, h: 150, c: '#cfe3c0' },
+      { n: 'ケーキ', e: '🍰', w: 110, h: 75, c: '#fbe8ee' },
+      { n: 'すいか', e: '🍉', w: 150, h: 120, c: '#5f9a49' },
+      { n: 'プリン', e: '🍮', w: 50, h: 45, c: '#f3cd6e' },
+      { n: 'カレー鍋', e: '🍛', w: 160, h: 85, c: '#b0b0b0' },
+      { n: 'ケチャップ', e: '🍅', w: 40, h: 95, c: '#d8443a' },
+      { n: '豆腐', e: '⬜', w: 90, h: 40, c: '#fbfbf6' },
+      { n: 'ピザ', e: '🍕', w: 170, h: 30, c: '#e8b04f' },
+      { n: 'ジャム', e: '🍓', w: 55, h: 60, c: '#c33d55' },
+    ];
+    // Fixed parts: walls, floor and two half shelves.
+    const FIXED = [
+      { x: IN_L - 24, y: DOOR_Y - 40, w: 24, h: FLOOR - DOOR_Y + 64 },
+      { x: IN_R, y: DOOR_Y - 40, w: 24, h: FLOOR - DOOR_Y + 64 },
+      { x: IN_L - 24, y: FLOOR, w: IN_R - IN_L + 48, h: 24 },
+      { x: IN_L, y: 430, w: 170, h: 12 },
+      { x: IN_R - 160, y: 600, w: 160, h: 12 },
+    ];
+
+    const cv = document.getElementById('view');
+    const ctx = cv.getContext('2d');
+    const $count = document.getElementById('count');
+    const $next = document.getElementById('next');
+    const $hint = document.getElementById('hint');
+    const $turn = document.getElementById('turn');
+    const $close = document.getElementById('close');
+
+    let queue = [], settled = [], cur = null, state = 'aim', last = 0, raf = 0, stuck = 0;
+
+    const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const solids = () => FIXED.concat(settled);
+    const hits = (r) => solids().filter((s) => overlap(r, s));
+
+    function spawn() {
+      if (!queue.length) { finish('full'); return; }
+      const it = queue.shift();
+      cur = { ...it, x: (IN_L + IN_R) / 2 - it.w / 2, y: SPAWN_Y - it.h / 2, vx: 0, vy: 0 };
+      $next.textContent = queue[0] ? queue[0].n : 'なし';
+      state = 'aim'; stuck = 0;
+      $turn.disabled = false;
+    }
+
+    function clampAim() { cur.x = Math.max(IN_L, Math.min(IN_R - cur.w, cur.x)); }
+
+    function step(dt) {
+      if (state !== 'fall') return;
+      const c = cur;
+      // vertical
+      c.vy += G * dt;
+      c.y += c.vy * dt;
+      let hit = hits(c);
+      let grounded = false;
+      if (hit.length) {
+        c.y = Math.min(...hit.map((s) => s.y)) - c.h;
+        c.vy = 0; grounded = true;
+      } else {
+        grounded = hits({ ...c, y: c.y + 1 }).length > 0;
+      }
+      if (grounded) {
+        // support span directly under the item
+        const below = solids().filter((s) => Math.abs(s.y - (c.y + c.h)) < 1.5 && s.x < c.x + c.w && s.x + s.w > c.x);
+        const lo = Math.min(...below.map((s) => Math.max(s.x, c.x)));
+        const hi = Math.max(...below.map((s) => Math.min(s.x + s.w, c.x + c.w)));
+        const cx = c.x + c.w / 2;
+        if (cx >= lo - 2 && cx <= hi + 2) { land(); return; }
+        c.vx = cx < lo ? -170 : 170; // tip toward the unsupported side
+      }
+      // horizontal
+      if (c.vx) {
+        const nx = c.x + c.vx * dt;
+        if (hits({ ...c, x: nx }).length) { c.vx = 0; if (grounded) { land(); return; } }
+        else c.x = nx;
+      }
+      stuck = grounded ? stuck + dt : 0;
+      if (stuck > 1.5) land();
+    }
+
+    function land() {
+      settled.push({ ...cur });
+      vibrate(12);
+      const top = cur.y;
+      cur = null;
+      $count.textContent = settled.length;
+      if (top < DOOR_Y - 1) { finish('over'); return; }
+      spawn();
+    }
+
+    function drawItem(r, ghost) {
+      ctx.save();
+      ctx.globalAlpha = ghost ? 0.85 : 1;
+      ctx.fillStyle = r.c; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 8); ctx.fill(); ctx.stroke();
+      // Label the package with its name (no emoji): dark ink on light colors, paper on dark ones.
+      const n = parseInt(r.c.slice(1), 16), lum = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11);
+      const vertical = r.h > r.w * 1.6;
+      const fs = Math.max(11, Math.min(26, vertical ? r.w * 0.5 : Math.min(r.h * 0.45, r.w / (r.n.length + 0.5))));
+      ctx.font = `700 ${fs}px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = lum > 140 ? '#26231d' : '#fbfaf7';
+      if (vertical) [...r.n].forEach((ch, i, a) => ctx.fillText(ch, r.x + r.w / 2, r.y + r.h / 2 + (i - (a.length - 1) / 2) * fs * 1.05));
+      else ctx.fillText(r.n, r.x + r.w / 2, r.y + r.h / 2 + 1);
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      // fridge body
+      ctx.fillStyle = '#dfe6ea'; ctx.fillRect(IN_L - 40, DOOR_Y - 60, IN_R - IN_L + 80, FLOOR - DOOR_Y + 100);
+      ctx.fillStyle = '#f5fbff'; ctx.fillRect(IN_L, DOOR_Y - 40, IN_R - IN_L, FLOOR - DOOR_Y + 40);
+      ctx.fillStyle = '#9aa7ae';
+      for (const f of FIXED) ctx.fillRect(f.x, f.y, f.w, f.h);
+      for (const s of settled) drawItem(s);
+      // door line
+      ctx.save(); ctx.setLineDash([12, 8]); ctx.strokeStyle = '#d0392b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(IN_L - 40, DOOR_Y); ctx.lineTo(IN_R + 40, DOOR_Y); ctx.stroke(); ctx.restore();
+      if (cur) {
+        if (state === 'aim') { ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(cur.x + cur.w / 2, cur.y + cur.h); ctx.lineTo(cur.x + cur.w / 2, FLOOR); ctx.stroke(); ctx.restore(); }
+        drawItem(cur, state === 'aim');
+      }
+      if (state === 'closed' || state === 'over') {
+        ctx.fillStyle = state === 'closed' ? 'rgba(223,230,234,.92)' : 'rgba(223,230,234,.55)';
+        const doorH = state === 'closed' ? FLOOR - DOOR_Y + 100 : (FLOOR - DOOR_Y + 100) * 0.7;
+        ctx.fillRect(IN_L - 40, DOOR_Y - 60 + (state === 'closed' ? 0 : FLOOR - DOOR_Y + 100 - doorH), IN_R - IN_L + 80, doorH);
+      }
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.033, (now - last) / 1000); last = now;
+      // sub-steps keep thin items from tunnelling through shelves
+      for (let i = 0; i < 4; i++) step(dt / 4);
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function reset() {
+      cancelAnimationFrame(raf);
+      queue = [...ITEMS].sort(() => Math.random() - 0.5).slice(0, 10);
+      settled = []; $count.textContent = '0';
+      $close.disabled = false;
+      $hint.textContent = '左右に動かして、指を離すと落ちる';
+      spawn();
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function finish(why) {
+      if (state === 'closed' || state === 'over') return;
+      state = why === 'over' ? 'over' : 'closed';
+      cur = null;
+      $turn.disabled = true; $close.disabled = true;
+      const n = settled.length - (why === 'over' ? 1 : 0);
+      const fill = Math.round((settled.slice(0, why === 'over' ? -1 : undefined).reduce((s, r) => s + r.w * r.h, 0) / ((IN_R - IN_L) * (FLOOR - DOOR_Y))) * 100);
+      const score = why === 'over' ? 0 : n;
+      const rec = recordPlay(ID, { mode: 'free', score });
+      let title;
+      if (why === 'over') title = 'ドアが閉まらない';
+      else if (n === 10) title = '詰め込み名人';
+      else if (n >= 7) title = 'やりくり上手';
+      else if (n >= 4) title = 'まだ入るでしょ';
+      else title = 'ほぼ空っぽ';
+      vibrate(why === 'over' ? [40, 40, 40] : [20, 40, 20]);
+      $hint.textContent = why === 'over' ? 'はみ出した！' : 'バタン！';
+      setTimeout(() => showResult({
+        title,
+        score: why === 'over' ? '閉まらず' : `${n} / 10 個`,
+        sub: `詰め込み率 ${fill}%` + (rec.isNewBest && score > 0 ? ' ・ 自己ベスト！' : rec.best ? ` ・ ベスト ${rec.best} 個` : ''),
+        shareText: `Gamuni ${NAME}\n🧊 ${why === 'over' ? 'ドアが閉まらない…' : `${n}/10 個 ・ 詰め込み率 ${fill}%`}\n${title}`,
+        onRetry: reset,
+      }), 700);
+    }
+
+    const toX = (e) => { const r = cv.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * W; };
+    let dragOff = null;
+    cv.addEventListener('pointerdown', (e) => { if (state !== 'aim' || !cur) return; cv.setPointerCapture(e.pointerId); dragOff = toX(e) - cur.x; });
+    cv.addEventListener('pointermove', (e) => { if (dragOff == null || state !== 'aim') return; cur.x = toX(e) - dragOff; clampAim(); });
+    cv.addEventListener('pointerup', () => { if (dragOff == null || state !== 'aim') return; dragOff = null; state = 'fall'; $turn.disabled = true; });
+    $turn.addEventListener('click', () => { if (state !== 'aim' || !cur) return; [cur.w, cur.h] = [cur.h, cur.w]; cur.y = SPAWN_Y - cur.h / 2; clampAim(); });
+    $close.addEventListener('click', () => { if (state === 'aim') finish('close'); });
+
+    initShell({ onModeChange: () => reset() });
+    registerSW();
+  </script>
+</body>
+</html>

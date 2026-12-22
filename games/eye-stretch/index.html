@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>目で追いかけっこ - Gamuni Games</title>
+  <meta name="description" content="動く点を目で追うだけの約70秒の目の体操。スマホやPCで疲れた目の小休憩に。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/eye-stretch/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/eye-stretch/">
+  <meta property="og:title" content="目で追いかけっこ - Gamuni Games">
+  <meta property="og:description" content="逃げる点を目だけで追いかける約70秒。スマホ疲れの小休憩に。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/eye-stretch.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .arena {
+      position: relative; width: 100%; flex: 1; min-height: 0;
+      border-radius: var(--radius); background: var(--c-accent-soft);
+      overflow: hidden; touch-action: none;
+    }
+    .dot {
+      position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px;
+      border-radius: 50%; background: var(--c-accent);
+      display: grid; place-items: center; font-size: 26px; line-height: 1;
+      will-change: transform;
+    }
+    .dot.is-star { background: transparent; }
+    .step {
+      position: absolute; left: 0; right: 0; top: 12px; text-align: center; pointer-events: none;
+      font-family: var(--font-round); font-weight: 700;
+    }
+    .step small { display: block; font-family: var(--font); font-weight: 400; color: var(--c-muted); font-size: .8rem; }
+    .progress { position: absolute; left: 16px; right: 16px; bottom: 12px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--c-accent) 20%, transparent); }
+    .progress i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--c-accent); }
+    .center-msg {
+      position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px;
+    }
+    .center-msg p { margin: 0 0 16px; }
+    .big-num { font-size: 4rem; font-weight: 800; }
+  </style>
+</head>
+<body class="game-page" data-cat="care">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">目で追いかけっこ</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="arena" id="arena">
+        <div class="step" id="step" hidden></div>
+        <div class="dot" id="dot" hidden></div>
+        <div class="progress" id="progress" hidden><i id="bar"></i></div>
+        <div class="center-msg" id="msg">
+          <div>
+            <p>動く点を、顔は動かさず<br><b>目だけで</b>追いかけます（約 70 秒）。<br>点が星に変わったらタップ！</p>
+            <button class="btn btn--primary" id="start-btn">はじめる</button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <p class="game-hint" id="hint"></p>
+    <p class="disclaimer">気分転換のための体操です。医療効果を保証するものではありません。</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>画面の点が「左右」「上下」「ななめ」「円」「8の字」「近づく・離れる」の順に動きます。顔は動かさず、目だけで追いかけてください。最後に目を閉じて休みます。</p>
+      <p>ときどき点が星に変わります。変わったら画面のどこかをタップしてください。集中して見ていたかの目安になります。</p>
+      <h3>コツ</h3>
+      <p>画面から 30〜40cm 離し、肩の力を抜いて、ゆっくり呼吸しながら行いましょう。スマホやパソコンを長く見たあとの休憩におすすめです。</p>
+      <p class="note">目に痛みや不調があるとき、気分が悪くなったときはすぐにやめてください。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">とじる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, getDaily, shareHeader, vibrate, registerSW } from '../../assets/js/core.js';
+    import { icon, drawIcon } from '../../assets/js/icons.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'eye-stretch';
+    const NAME = '目で追いかけっこ';
+    const TAU = Math.PI * 2;
+
+    // Each step: duration (s) and a path t(seconds) -> {x, y in [-1, 1], s = scale}.
+    const STEPS = [
+      { name: '左右', sub: '目だけで左右に', dur: 10, path: (t) => ({ x: Math.sin((TAU * t) / 2.5), y: 0 }) },
+      { name: '上下', sub: '目だけで上下に', dur: 10, path: (t) => ({ x: 0, y: Math.sin((TAU * t) / 2.5) }) },
+      { name: 'ななめ', sub: '右上と左下、左上と右下', dur: 10, path: (t) => { const v = Math.sin((TAU * t) / 2.5); return t < 5 ? { x: v, y: -v } : { x: v, y: v }; } },
+      { name: '円', sub: 'ゆっくり大きな円', dur: 10, path: (t) => { const a = (TAU * t) / 4 * (t < 5 ? 1 : -1); return { x: Math.cos(a), y: Math.sin(a) }; } },
+      { name: '8の字', sub: '横向きの8の字', dur: 10, path: (t) => { const a = (TAU * t) / 5; return { x: Math.sin(a), y: Math.sin(2 * a) / 1.6 }; } },
+      { name: '近づく・離れる', sub: '大きさが変わる点にピントを合わせて', dur: 10, path: (t) => ({ x: 0, y: 0, s: 1.6 + 1.3 * Math.sin((TAU * t) / 4) }) },
+      { name: '目を閉じて休む', sub: 'ゆっくり呼吸。合図で目を開けます', dur: 8, rest: true },
+    ];
+    const TOTAL = STEPS.reduce((a, s) => a + s.dur, 0);
+
+    const $ = (id) => document.getElementById(id);
+    const $arena = $('arena'), $dot = $('dot'), $step = $('step'), $msg = $('msg'), $bar = $('bar');
+
+    let raf = 0, startAt = 0, playing = false;
+    let stars = [], hits = 0, falseTaps = 0, starOn = -1;
+
+    function planStars() {
+      // One star every 5-8 s during the moving steps (not during rest).
+      const moving = TOTAL - STEPS[STEPS.length - 1].dur;
+      const list = [];
+      for (let t = 4 + Math.random() * 3; t < moving - 1.5; t += 5 + Math.random() * 3) list.push({ at: t, hit: false });
+      return list;
+    }
+
+    function setStep(text, sub) {
+      $step.textContent = text;
+      const s = document.createElement('small'); s.textContent = sub; $step.append(s);
+    }
+
+    let lastStep = -1;
+    function frame(now) {
+      const t = (now - startAt) / 1000;
+      if (t >= TOTAL) return finish();
+      $bar.style.width = `${(t / TOTAL) * 100}%`;
+
+      let acc = 0, i = 0;
+      while (t >= acc + STEPS[i].dur) { acc += STEPS[i].dur; i++; }
+      const step = STEPS[i];
+      if (i !== lastStep) {
+        lastStep = i;
+        setStep(step.name, step.sub);
+        if (i > 0) vibrate(15);
+        $dot.hidden = !!step.rest;
+        $arena.style.filter = step.rest ? 'brightness(.85)' : '';
+      }
+      if (!step.rest) {
+        const p = step.path(t - acc);
+        const w = $arena.clientWidth / 2 - 30, h = $arena.clientHeight / 2 - 60;
+        $dot.style.transform = `translate(${p.x * w}px, ${p.y * h}px) scale(${p.s ?? 1})`;
+      }
+
+      // Star window: 1.2 s.
+      const idx = stars.findIndex((s) => t >= s.at && t < s.at + 1.2);
+      if (idx !== starOn) {
+        starOn = idx;
+        $dot.classList.toggle('is-star', idx >= 0);
+        $dot.innerHTML = idx >= 0 ? icon('star', { fill: true }) : '';
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start() {
+      $msg.hidden = true;
+      $step.hidden = $dot.hidden = $('progress').hidden = false;
+      stars = planStars(); hits = 0; falseTaps = 0; starOn = -1; lastStep = -1;
+      playing = true;
+      startAt = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+
+    $arena.addEventListener('pointerdown', (e) => {
+      if (!playing) return;
+      e.preventDefault();
+      if (starOn >= 0 && !stars[starOn].hit) {
+        stars[starOn].hit = true; hits++;
+        vibrate(10);
+        $dot.innerHTML = icon('sparkle', { fill: true });
+      } else if (starOn < 0) {
+        falseTaps++;
+      }
+    });
+
+    function finish() {
+      cancelAnimationFrame(raf);
+      playing = false;
+      vibrate([40, 60, 40]);
+      $arena.style.filter = '';
+      const firstToday = !getDaily(ID);
+      const rec = recordPlay(ID, { mode: 'daily', score: hits, lowerIsBetter: false, detail: { stars: stars.length, falseTaps } });
+      showResult({
+        title: firstToday ? '今日のケア完了' : 'おつかれさまでした',
+        score: `★ ${hits} / ${stars.length}`,
+        sub: '目を開けて、遠くの景色を少し眺めてみましょう。',
+        shareText: `${shareHeader(NAME)}\n🌀 ストレッチ完了 ⭐${hits}/${stars.length}`,
+        retryLabel: 'もう一回',
+        onRetry: reset,
+      });
+    }
+
+    function reset() {
+      cancelAnimationFrame(raf);
+      playing = false;
+      $msg.hidden = false;
+      $step.hidden = $dot.hidden = $('progress').hidden = true;
+      $bar.style.width = '0';
+      $dot.style.transform = '';
+      $('hint').textContent = getDaily(ID) ? '今日はスタンプ済み。何回やっても大丈夫です。' : 'その日の 1 回目でスタンプが付きます';
+    }
+
+    $('start-btn').addEventListener('click', start);
+    initShell({ onModeChange: reset });
+    registerSW();
+  </script>
+</body>
+</html>

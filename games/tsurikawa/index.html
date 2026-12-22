@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>急ブレーキにご注意ください - Gamuni Games</title>
+  <meta name="description" content="急ブレーキや急発進に体を傾けて耐える3Dのおバカゲーム。倒れると乗客がドミノ倒しになります。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/tsurikawa/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/tsurikawa/">
+  <meta property="og:title" content="急ブレーキにご注意ください - Gamuni Games">
+  <meta property="og:description" content="急ブレーキに体を傾けて耐える。倒れると乗客がドミノ倒しに。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/tsurikawa.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/baka.css">
+  <style>
+    .tilt { position: absolute; left: 50%; bottom: 112px; width: 180px; height: 12px; margin-left: -90px; border-radius: 6px; background: linear-gradient(90deg, #e04848 0 15%, #f0c04a 15% 30%, #5bd08a 30% 70%, #f0c04a 70% 85%, #e04848 85%); pointer-events: none; opacity: .9; }
+    .tilt i { position: absolute; top: -5px; left: 50%; width: 6px; height: 22px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.6); }
+  </style>
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">急ブレーキにご注意ください</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage" id="stage">
+      <canvas id="view" aria-label="ゲーム画面"></canvas>
+      <div class="hud">
+        <div><small>駅</small><b class="num" id="station">0</b>/6</div>
+        <div style="text-align:center"><small>のこり</small><b id="lives" aria-label="のこり"></b></div>
+        <div style="text-align:right"><small>てんすう</small><b class="num" id="score">0</b></div>
+      </div>
+      <div class="callout" id="callout"></div>
+      <div class="tilt"><i id="tilt"></i></div>
+      <div class="pads">
+        <button class="pad" id="pad-l" aria-label="左に体重をかける">◀ ふんばる</button>
+        <button class="pad" id="pad-r" aria-label="右に体重をかける">ふんばる ▶</button>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="box">
+          <h2>急ブレーキにご注意ください</h2>
+          <p>電車は右へ進みます。発車で左、ブレーキで右に体が持っていかれます。<br>左右のボタンで反対にふんばって、6 駅耐えよう。</p>
+          <button class="btn btn--primary" id="start-btn">はじめる</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>つり革につかまって、揺れる電車の中で立ち続けます。電車は画面の右へ進むので、発車すると体は左へ、ブレーキで右へ持っていかれます。</p>
+      <ul>
+        <li>スマホ: 左右のボタンを押している間、その向きにふんばる</li>
+        <li>PC: ← → か A / D</li>
+      </ul>
+      <p>下のメーターが赤まで行くと倒れて、まわりの乗客を巻き込みます。倒れられるのは 3 回まで。まっすぐ立っているほど点が入り、駅に着くとボーナスです。</p>
+      <p>ときどき「急ブレーキします」のアナウンスがありますが、うそのこともあります。</p>
+      <h3>コツ</h3>
+      <p>体は振り子のように揺れ戻ります。押しっぱなしにせず、揺れと反対に小刻みに。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">とじる</button>
+    </dialog>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script type="module">
+    import { initShell, showResult, recordPlay, getDaily, dailyRng, shareHeader, vibrate, registerSW } from '../../assets/js/core.js';
+    import { icon, drawIcon } from '../../assets/js/icons.js';
+    const hearts = (n) => Array.from({ length: 3 }, (_, i) => icon('heart', { fill: i < n })).join('');
+    document.getElementById('lives').innerHTML = hearts(3);
+    import { createStage, Ragdoll, mat, box, canvasTex, grain, textPlane, loop, sfx } from '../../assets/js/baka3d.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'tsurikawa';
+    const NAME = '急ブレーキにご注意ください';
+    const T = window.THREE;
+    const $ = (id) => document.getElementById(id);
+
+    const STATIONS = ['ガムニ台', '手帳町', 'ぐにゃ坂', 'はしご橋', 'おじぎ前', 'ハンコ本町', '終点 だんち'];
+    const LIMIT = 0.6;     // fall angle (rad, ~34 deg)
+    const G = 9.8, LEN = 1.0, K_STRAP = 15, K_IN = 9, DAMP = 1.3;
+
+    // ---------- scene: inside a commuter train ----------
+    const stage3 = createStage($('view'), { bg: 0xbcd3e6, fog: [12, 40], fov: 52, shadowSize: 5 });
+    const { scene, camera, sun, hemi } = stage3;
+    sun.position.set(2, 8, 5); sun.intensity = 0.9; hemi.intensity = 0.7;
+    const car = new T.Group(); scene.add(car);
+    const floorTex = canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#8b8d8f'; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(0,0,0,.08)';
+      for (let i = 0; i < 300; i++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      grain(g, w, h, 16, 0.03);
+    }, { repeat: [6, 2] });
+    const fl = new T.Mesh(new T.PlaneGeometry(14, 3), mat(0xffffff, 0.75, 0, { map: floorTex }));
+    fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; car.add(fl);
+    box(14, 0.02, 0.5, mat(0xd9b64a, 0.6), 0, 0.01, 0.6, car); // yellow line by the doors
+    // Back wall with windows (cut out by building it from strips)
+    const wallMat = mat(0xe9ebe8, 0.6);
+    box(14, 0.95, 0.08, wallMat, 0, 0.475, -1.5, car);
+    box(14, 0.5, 0.08, wallMat, 0, 2.05, -1.5, car);
+    for (let i = -3; i <= 3; i++) box(0.35, 0.9, 0.08, wallMat, i * 2, 1.4, -1.5, car);
+    const glass = new T.Mesh(new T.PlaneGeometry(14, 0.9), new T.MeshStandardMaterial({ color: 0xcfe3f0, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.2 }));
+    glass.position.set(0, 1.4, -1.47); car.add(glass);
+    // Seats along the back wall
+    box(14, 0.12, 0.5, mat(0x2f4f9a, 0.85), 0, 0.45, -1.2, car);
+    box(14, 0.45, 0.1, mat(0x2f4f9a, 0.85), 0, 0.72, -1.42, car);
+    box(14, 0.4, 0.45, mat(0x7c7f84, 0.5, 0.4), 0, 0.2, -1.22, car);
+    // Ceiling and the strap bar
+    box(14, 0.06, 3.2, mat(0xf2f2ef, 0.7), 0, 2.32, 0, car).castShadow = false;
+    const steel = mat(0xd5d8dc, 0.25, 0.9);
+    const bar = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 14, 10), steel); bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.08, 0); car.add(bar);
+    [-2.6, 2.6].forEach((x) => { const pole = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 2.3, 10), steel); pole.position.set(x, 1.15, 0.2); pole.castShadow = true; car.add(pole); });
+    // Ad posters above the windows
+    ['のど飴 ガムニ', '英会話 はしご', '整体 ぐにゃ'].forEach((s, i) => {
+      const ad = textPlane([s], { w: 1.1, h: 0.3, bg: ['#fde8c8', '#d8ecff', '#e3f5d8'][i], fg: '#333', font: 'bold 60px sans-serif' });
+      ad.position.set(-2.2 + i * 2.2, 2.05, -1.45); car.add(ad);
+    });
+
+    // Straps hanging from the bar; they swing with the train's acceleration.
+    const straps = [];
+    for (let i = -6; i <= 6; i++) {
+      const g = new T.Group(); g.position.set(i * 0.55, 2.08, 0);
+      const band = new T.Mesh(new T.BoxGeometry(0.03, 0.22, 0.012), mat(0xf0f0f0, 0.6)); band.position.y = -0.11; band.castShadow = true;
+      const ring = new T.Mesh(new T.TorusGeometry(0.07, 0.014, 8, 20), mat(0xf7f7f2, 0.4)); ring.position.y = -0.29; ring.castShadow = true;
+      g.add(band, ring); car.add(g);
+      straps.push({ g, ang: 0, vel: 0 });
+    }
+
+    // Outside: buildings, poles and the platform scroll past.
+    const outside = new T.Group(); scene.add(outside);
+    const SCROLL = 60;
+    const bmats = [0xc8c2b4, 0xa9b2bb, 0xd9cfbf, 0x8f9aa6, 0xe2ddd3].map((c) => mat(c, 0.9));
+    for (let i = 0; i < 26; i++) {
+      const h = 2 + Math.random() * 9;
+      const b = box(2 + Math.random() * 3, h, 2 + Math.random() * 2, bmats[i % bmats.length], -SCROLL / 2 + (i * SCROLL) / 26, h / 2 - 1, -9 - Math.random() * 8, outside);
+      b.castShadow = false;
+    }
+    for (let i = 0; i < 12; i++) box(0.15, 4, 0.15, mat(0x6b6f74, 0.5, 0.5), -SCROLL / 2 + i * 5, 1, -3.6, outside).castShadow = false;
+    outside.children.forEach((b) => { b.userData.x0 = b.position.x; });
+    const ground = new T.Mesh(new T.PlaneGeometry(200, 40), mat(0x7c8070, 1)); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -1, -15); scene.add(ground);
+    const platform = new T.Group(); scene.add(platform);
+    box(16, 0.9, 3, mat(0xb9b4aa, 0.9), 0, -0.55, -3.2, platform).castShadow = false;
+    const sign = textPlane(['ガムニ台'], { w: 2.2, h: 0.55, bg: '#ffffff', fg: '#1c3c78', font: 'bold 80px sans-serif' });
+    sign.position.set(0, 2.0, -4.6); platform.add(sign);
+    box(0.08, 1.4, 0.08, steel, -0.9, 1.0, -4.62, platform); box(0.08, 1.4, 0.08, steel, 0.9, 1.0, -4.62, platform);
+
+    // ---------- people ----------
+    const PIVOT = new T.Vector3();
+    function makeRider(x, opts, holdStrap) {
+      const r = new Ragdoll(car, { x, z: 0.05, rotY: 0, ...opts, damping: 0.98 });
+      const home = r.pos.map((p) => p.clone());
+      const feet = new T.Vector3(x, 0, 0.05);
+      const rel = {};
+      for (const n of ['pelvis', 'chest', 'neck', 'head', 'lSh', 'rSh', 'lHip', 'rHip', 'lKn', 'rKn']) rel[n] = r.p(n).clone().sub(feet);
+      const pins = {};
+      for (const n of [...Object.keys(rel), 'lFt', 'rFt']) { pins[n] = r.p(n).clone(); }
+      const strapIdx = Math.round(x / 0.55) + 6;
+      const rider = { r, home, feet, rel, pins, phi: 0, w: 0, limp: false, strap: holdStrap ? straps[strapIdx] : null, hand: new T.Vector3(), seed: Math.random() * 10 };
+      rider.pinAll = () => {
+        Object.entries(pins).forEach(([n, v]) => r.pin(n, v));
+        if (rider.strap) r.pin('rHa', rider.hand);
+      };
+      rider.respawn = () => {
+        r.pos.forEach((p, i) => p.copy(home[i])); r.prev.forEach((p, i) => p.copy(home[i]));
+        rider.phi = 0; rider.w = 0; rider.limp = false; rider.pinAll();
+      };
+      rider.pinAll();
+      return rider;
+    }
+    const qz = new T.Quaternion(), Z = new T.Vector3(0, 0, 1), _v = new T.Vector3();
+    function poseRider(rd) {
+      if (rd.limp) return;
+      qz.setFromAxisAngle(Z, -rd.phi);
+      for (const n in rd.rel) {
+        const k = n === 'lKn' || n === 'rKn' ? 0.5 : 1; // knees lean less: the body bends a little
+        if (k === 1) rd.pins[n].copy(_v.copy(rd.rel[n]).applyQuaternion(qz)).add(rd.feet);
+        else { qz.setFromAxisAngle(Z, -rd.phi * 0.5); rd.pins[n].copy(_v.copy(rd.rel[n]).applyQuaternion(qz)).add(rd.feet); qz.setFromAxisAngle(Z, -rd.phi); }
+      }
+      if (rd.strap) {
+        const s = rd.strap;
+        rd.hand.set(s.g.position.x + Math.sin(s.ang) * 0.29, s.g.position.y - Math.cos(s.ang) * 0.29 - 0.02, 0.02);
+      }
+    }
+
+    const player = makeRider(0, { shirt: 0xf2f2ee, pants: 0x2b2f3a, tie: 0x2a6fb0 }, true);
+    const npcs = [-2.2, -1.1, 1.1, 2.2, 3.3, -3.3].map((x, i) => makeRider(x, {
+      shirt: [0x3c4150, 0xd96f4a, 0x506a3a, 0x2c2c30, 0xe8e2d0, 0x7a4a8a][i], pants: [0x2a2a2a, 0x3a4a6a, 0x2a2a2a, 0x555555, 0x6a5a48, 0x222222][i],
+      hair: [0x1a1512, 0x3a2a1a, 0x6b6b6b, 0x1a1512, 0x5a3a2a, 0x111111][i], tie: i % 2 ? null : 0x8c2b2b,
+    }, i % 2 === 0));
+
+    camera.position.set(0, 1.55, 3.6);
+    const camLook = new T.Vector3(0, 1.25, -0.3);
+
+    // ---------- timetable ----------
+    // Each leg: depart (accelerate), cruise with jolts, maybe an announced emergency brake (true or fake), brake, stop.
+    let events = [], rand = Math.random;
+    function buildTimetable() {
+      events = [];
+      let t = 1.0;
+      for (let s = 0; s < 6; s++) {
+        const acc = 1.1 + s * 0.25 + rand() * 1.2;
+        events.push({ t, d: 2.6, a: acc, kind: 'depart' }); t += 2.6;
+        const cruise = 3 + rand() * 2.5;
+        const nJolt = 1 + Math.floor(rand() * 3);
+        for (let j = 0; j < nJolt; j++) events.push({ t: t + rand() * cruise * 0.8, d: 0.35, a: (rand() < 0.5 ? -1 : 1) * (2 + rand() * 2.5), kind: 'jolt' });
+        if (s >= 1 && rand() < 0.6) {
+          const at = t + cruise * (0.4 + rand() * 0.4);
+          const fake = rand() < 0.35;
+          events.push({ t: at - 1.3, d: 0, a: 0, kind: 'warn', fake });
+          if (!fake) events.push({ t: at, d: 0.9, a: -(5.5 + rand() * 2), kind: 'emergency' });
+        }
+        t += cruise;
+        events.push({ t, d: 2.6, a: -(acc * 0.9 + rand() * 0.6), kind: 'brake', station: s + 1 }); t += 2.6;
+        events.push({ t, d: 1.4, a: 0, kind: 'stop', station: s + 1 }); t += 1.4;
+      }
+      events.sort((a, b) => a.t - b.t);
+      return t;
+    }
+
+    // ---------- state ----------
+    let mode = 'daily', state = 'ready', time = 0, endTime = 60, speed = 0, accel = 0, lives = 3, score = 0, station = 0, falls = 0;
+    let fallenT = 0, input = 0, scroll = 0, warnShown = new Set();
+    const pads = { l: false, r: false }, keys = new Set();
+
+    function reset() {
+      state = 'ready';
+      rand = mode === 'daily' ? dailyRng(ID) : Math.random;
+      endTime = buildTimetable();
+      time = 0; speed = 0; accel = 0; lives = 3; score = 0; station = 0; falls = 0; fallenT = 0; warnShown = new Set();
+      player.respawn(); npcs.forEach((n) => n.respawn());
+      platform.visible = true; platform.position.x = 0;
+      setSign(STATIONS[0]);
+      $('station').textContent = '0'; $('lives').innerHTML = hearts(3); $('score').textContent = '0';
+      $('callout').classList.remove('is-show');
+      const done = mode === 'daily' ? getDaily(ID) : null;
+      $('overlay').hidden = false;
+      $('start-btn').textContent = done ? `今日は ${done.score} 点。もう一度（記録なし）` : 'はじめる';
+    }
+    function setSign(name) {
+      const s = textPlane([name], { w: 2.2, h: 0.55, bg: '#ffffff', fg: '#1c3c78', font: 'bold 80px sans-serif' });
+      sign.material.map.dispose(); sign.material.map = s.material.map; sign.material.needsUpdate = true;
+    }
+    function start() { state = 'play'; $('overlay').hidden = true; callout('発車します<small>ドアが閉まります</small>', 1200); sfx('swish', 0.2); }
+
+    function callout(html, ms = 900) {
+      const c = $('callout'); c.innerHTML = html; c.classList.add('is-show');
+      clearTimeout(callout.t); callout.t = setTimeout(() => c.classList.remove('is-show'), ms);
+    }
+
+    function trainAccel(t) {
+      let a = 0;
+      for (const e of events) {
+        if (e.kind === 'warn') continue;
+        if (t >= e.t && t < e.t + e.d) {
+          // Smooth in/out so the jerk feels like a real train.
+          const u = (t - e.t) / e.d;
+          a += e.a * Math.sin(Math.PI * Math.min(1, u * 1.6)) ** 0.5 * (u > 0.85 ? (1 - u) / 0.15 : 1);
+        }
+      }
+      if (speed <= 0.01 && a < 0) a = 0;
+      return a;
+    }
+
+    function tick(dt) {
+      if (state === 'play') {
+        time += dt;
+        accel = trainAccel(time);
+        speed = Math.max(0, speed + accel * dt);
+        for (const e of events) {
+          if (e.t > time - dt && e.t <= time) onEvent(e);
+        }
+        if (time >= endTime) finish();
+      } else {
+        accel *= 0.95;
+      }
+      scroll += speed * dt;
+
+      // Straps swing as pendulums in the car's frame.
+      for (const s of straps) {
+        s.vel += (-(G / 0.3) * Math.sin(s.ang) - (accel / 0.3) * Math.cos(s.ang) - s.vel * 1.5) * dt;
+        s.ang += s.vel * dt;
+      }
+
+      // Player: inverted pendulum held up by the strap, pushed by inertia and your effort.
+      let u = input;
+      if (pads.l || keys.has('ArrowLeft') || keys.has('a')) u -= 1;
+      if (pads.r || keys.has('ArrowRight') || keys.has('d')) u += 1;
+      u = Math.max(-1, Math.min(1, u));
+      const p = player;
+      if (!p.limp) {
+        const acc = (G * Math.sin(p.phi) - accel * Math.cos(p.phi)) / LEN - K_STRAP * p.phi + (state === 'play' ? u * K_IN : 0) - DAMP * p.w;
+        p.w += acc * dt;
+        p.phi += p.w * dt;
+        if (state === 'play' && Math.abs(p.phi) > LIMIT) fall(Math.sign(p.phi));
+      } else {
+        fallenT += dt;
+        if (fallenT > 2.2 && state === 'play') { p.respawn(); npcs.forEach((n) => n.respawn()); }
+      }
+      // Passengers sway too (they are used to it).
+      for (const n of npcs) {
+        if (n.limp) continue;
+        const acc = (G * Math.sin(n.phi) - accel * Math.cos(n.phi)) / LEN - (K_STRAP + 4) * n.phi - 2.2 * n.w + Math.sin(time * 1.3 + n.seed) * 0.3;
+        n.w += acc * dt; n.phi += n.w * dt;
+        n.phi = Math.max(-0.35, Math.min(0.35, n.phi));
+      }
+      for (const rd of [p, ...npcs]) { poseRider(rd); rd.r.step(dt, 6); }
+
+      if (state === 'play' && !p.limp) score += dt * 10 * Math.max(0, 1 - Math.abs(p.phi) / LIMIT) ** 2;
+    }
+
+    function onEvent(e) {
+      if (e.kind === 'warn') {
+        callout('まもなく急ブレーキします！<small>ご注意ください</small>', 1100); sfx('bonk', 0.15);
+        if (e.fake) setTimeout(() => state === 'play' && callout('…と思いましたが、しません', 1000), 1500);
+      } else if (e.kind === 'emergency') {
+        callout('キキーッ！', 700); sfx('swish', 0.4); stage3.shake(0.05);
+      } else if (e.kind === 'brake') {
+        platform.visible = true;
+        platform.position.x = 30;
+        setSign(STATIONS[e.station]);
+        callout(`まもなく ${STATIONS[e.station]}`, 1200);
+      } else if (e.kind === 'stop') {
+        station = e.station;
+        if (!player.limp) score += 30;
+        $('station').textContent = String(station);
+        callout(`${STATIONS[station]} に到着 +30`, 1000); sfx('bonk', 0.2);
+      } else if (e.kind === 'depart') {
+        sfx('swish', 0.2);
+      }
+    }
+
+    function fall(dir) {
+      const p = player;
+      p.limp = true; fallenT = 0;
+      for (const n of Object.keys(p.pins)) p.r.pin(n, null);
+      p.r.pin('rHa', null);
+      p.r.pos.forEach((q, i) => { p.r.prev[i].x -= dir * 0.02 * Math.max(0, q.y - 0.2); });
+      // Domino: passengers on that side topple one after another.
+      const side = npcs.filter((n) => Math.sign(n.feet.x) === dir).sort((a, b) => Math.abs(a.feet.x) - Math.abs(b.feet.x));
+      side.forEach((n, i) => setTimeout(() => {
+        if (state !== 'play' && state !== 'over') return;
+        n.limp = true;
+        for (const k of Object.keys(n.pins)) n.r.pin(k, null);
+        n.r.pin('rHa', null);
+        n.r.pos.forEach((q, j) => { n.r.prev[j].x -= dir * 0.022 * Math.max(0, q.y - 0.2); });
+        sfx('thud', 0.3);
+      }, 180 + i * 220));
+      falls++; lives--;
+      $('lives').innerHTML = hearts(lives);
+      callout(['うわーっ！', 'すみません！', 'ドミノ倒し！'][falls % 3], 1100);
+      sfx('thud', 0.6); vibrate([40, 40, 80]); stage3.shake(0.12);
+      if (lives <= 0) setTimeout(finish, 1400);
+    }
+
+    function finish() {
+      if (state === 'over') return;
+      state = 'over';
+      const total = Math.round(score);
+      const marks = Array.from({ length: 6 }, (_, i) => (i < station ? '🚉' : '▫️')).join('') + (falls ? ' ' + '💥'.repeat(falls) : ' ✨');
+      const rec = recordPlay(ID, { mode, score: total, detail: { station, falls } });
+      const title = lives <= 0 ? '途中で降ろされました' : falls === 0 ? '体幹おばけ' : falls === 1 ? '通勤のプロ' : 'ぎりぎり到着';
+      setTimeout(() => showResult({
+        title, score: `${total} 点`,
+        sub: `${station} 駅 ・ 倒れた ${falls} 回${rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best} 点`}`,
+        shareText: `${shareHeader(NAME)}\n🚃 ${total}点\n${marks}`,
+        onRetry: reset,
+      }), 600);
+    }
+
+    function draw(fdt) {
+      for (const rd of [player, ...npcs]) rd.r.update();
+      for (const s of straps) s.g.rotation.z = s.ang;
+      outside.children.forEach((b) => { b.position.x = ((((b.userData.x0 - scroll) % SCROLL) + SCROLL * 1.5) % SCROLL) - SCROLL / 2; });
+      if (platform.visible) {
+        platform.position.x -= speed * fdt;
+        if (platform.position.x < -30) platform.visible = false;
+      }
+      // The car body rocks a little against acceleration.
+      car.rotation.z = -accel * 0.004;
+      camera.position.set(Math.sin(time * 7) * 0.004 * speed / 10, 1.6, 3.9 + Math.max(0, 1.0 - camera.aspect) * 3.2);
+      camera.lookAt(camLook);
+      $('tilt').style.left = `${50 + (player.phi / LIMIT) * 50}%`;
+      if (state === 'play') $('score').textContent = String(Math.round(score));
+      stage3.render(fdt);
+    }
+
+    // ---------- input ----------
+    function bindPad(el, key) {
+      const on = (e) => { e.preventDefault(); pads[key] = true; el.classList.add('is-down'); el.setPointerCapture?.(e.pointerId); };
+      const off = () => { pads[key] = false; el.classList.remove('is-down'); };
+      el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    bindPad($('pad-l'), 'l'); bindPad($('pad-r'), 'r');
+    document.addEventListener('keydown', (e) => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      keys.add(k);
+      if (k.startsWith('Arrow')) e.preventDefault();
+      if ((k === ' ' || k === 'Enter') && state === 'ready') start();
+    });
+    document.addEventListener('keyup', (e) => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+    $('start-btn').addEventListener('click', start);
+
+    initShell({ onModeChange: (m) => { mode = m; reset(); } });
+    loop(tick, draw);
+    registerSW();
+    window.__game = {
+      get state() { return state; }, get phi() { return player.phi; }, get w() { return player.w; }, get accel() { return accel; },
+      get falls() { return falls; }, get score() { return score; }, get station() { return station; }, pads, start,
+      set input(v) { input = v; }, sim: (s) => { for (let i = 0; i < s * 120; i++) tick(1 / 120); },
+    };
+  </script>
+</body>
+</html>

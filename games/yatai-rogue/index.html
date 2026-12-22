@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>場所代が払えない - Gamuni Games</title>
+  <meta name="description" content="7晩の屋台営業。タイミングよく焼いて売上を伸ばし、屋台を強化して場所代を払い続けよう。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/yatai-rogue/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/yatai-rogue/">
+  <meta property="og:title" content="場所代が払えない - Gamuni Games">
+  <meta property="og:description" content="たこ焼き屋台で7晩。焼いて稼いで強化して、上がり続ける場所代を払いきれ。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/yatai-rogue.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .game-stage { justify-content: flex-start; gap: 10px; padding-top: 10px; }
+    .hud { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; font-size: .8rem; text-align: center; }
+    .hud b { display: block; font-size: 1.2rem; }
+    .stall { width: 100%; padding: 12px; border-radius: var(--radius); background: #2b2233; color: #f4ecdf; text-align: center; }
+    .lanterns { display: flex; justify-content: center; gap: .35em; font-size: 1.2rem; min-height: 1.3em; color: #e0614a; }
+    .queue { display: flex; justify-content: center; align-items: center; gap: .15em; font-size: 1.6rem; min-height: 1.4em; }
+    .queue small { font-size: .9rem; margin-left: .3em; }
+    .order { font-size: 1rem; min-height: 1.5em; margin: 4px 0; }
+    .bar { position: relative; width: 100%; height: 34px; background: #46394f; border-radius: 6px; overflow: hidden; margin: 8px 0 4px; }
+    .zone { position: absolute; top: 0; bottom: 0; background: #6fa35c; }
+    .zone i { position: absolute; top: 0; bottom: 0; background: #f2c14e; }
+    .cursor { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px #fff; }
+    .taps { font-size: .8rem; min-height: 1.2em; }
+    .cook { width: 100%; height: 72px; font-size: 1.4rem; font-weight: 800; border: 0; border-radius: var(--radius); background: var(--c-accent); color: var(--c-accent-ink); touch-action: none; }
+    .cook:disabled { opacity: .4; }
+    .menu { font-size: .78rem; color: var(--c-muted); text-align: center; }
+    .picks { display: grid; gap: 8px; width: 100%; }
+    .picks button { text-align: left; padding: 12px; border: 1px solid var(--c-text); border-radius: var(--radius-s); background: var(--c-surface); color: var(--c-text); }
+    .picks b { display: block; }
+    .picks small { color: var(--c-muted); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="game-page" data-cat="deep">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">場所代が払えない</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="hud">
+        <div>夜<b class="num" id="night">1</b></div>
+        <div>所持金<b class="num" id="money">0</b></div>
+        <div>今夜の場所代<b class="num" id="rent">0</b></div>
+      </div>
+      <section id="play">
+        <div class="stall">
+          <div class="lanterns" id="lanterns" aria-label="提灯"></div>
+          <div class="queue" id="queue"></div>
+          <div class="order" id="order"></div>
+          <div class="bar"><div class="zone" id="zone"><i id="perfect"></i></div><div class="cursor" id="cursor"></div></div>
+          <div class="taps" id="taps"></div>
+        </div>
+        <button class="cook" id="cook" style="margin-top:10px">焼く！</button>
+        <p class="menu" id="menu"></p>
+      </section>
+      <section id="shop" hidden>
+        <p style="text-align:center;margin:4px 0" id="shopmsg"></p>
+        <div class="picks" id="picks"></div>
+      </section>
+    </main>
+    <p class="game-hint" id="hint">白い線が緑に入ったら「焼く！」</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>お客さんの注文が来たら、動く白い線が緑の範囲に入ったところで「焼く！」を押します。黄色の範囲なら「絶品」で 1.5 倍の値段。外すと失敗で売上なしです。焼きそばのように何回か押す料理もあります。</p>
+      <p>毎晩の終わりに場所代を払います。払えなかったら店じまい。払えたら、屋台の強化を 3 つから 1 つ選べます。</p>
+      <p>7 晩を乗り切れば勝ち。累計の売上で勝負します。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import { icon } from '../../assets/js/icons.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'yatai-rogue';
+    const NAME = '場所代が払えない';
+    const NIGHTS = 7;
+    const RENT = [800, 1500, 2500, 3800, 5500, 7500, 10000];
+    const CUSTOMERS = ['🧑', '👩', '👨', '🧒', '👵', '👴', '🧑‍🦱', '👱'];
+    const DISHES = {
+      tako: { n: 'たこ焼き', e: '🐙', price: 400, taps: 1, speed: 1.0, zone: 0.22 },
+      soba: { n: '焼きそば', e: '🍝', price: 700, taps: 3, speed: 0.9, zone: 0.24 },
+      ame: { n: 'りんご飴', e: '🍎', price: 450, taps: 1, speed: 1.7, zone: 0.2 },
+      kori: { n: 'かき氷', e: '🍧', price: 300, taps: 1, speed: 0.7, zone: 0.32 },
+      ika: { n: 'いか焼き', e: '🦑', price: 900, taps: 2, speed: 1.3, zone: 0.18 },
+    };
+    const UPGRADES = [
+      { id: 'soba', n: '新メニュー: 焼きそば', d: '700 円。3 回押す', ok: (s) => !s.menu.includes('soba'), apply: (s) => s.menu.push('soba') },
+      { id: 'ame', n: '新メニュー: りんご飴', d: '450 円。線が速い', ok: (s) => !s.menu.includes('ame'), apply: (s) => s.menu.push('ame') },
+      { id: 'kori', n: '新メニュー: かき氷', d: '300 円。かんたん', ok: (s) => !s.menu.includes('kori'), apply: (s) => s.menu.push('kori') },
+      { id: 'ika', n: '新メニュー: いか焼き', d: '900 円。2 回押す・むずかしい', ok: (s) => !s.menu.includes('ika'), apply: (s) => s.menu.push('ika') },
+      { id: 'teppan', n: '鉄板を磨く', d: '緑の範囲が 25% 広がる', ok: () => true, apply: (s) => (s.zoneMul *= 1.25) },
+      { id: 'slow', n: 'ゆっくり職人', d: '白い線が 15% 遅くなる', ok: () => true, apply: (s) => (s.speedMul *= 0.85) },
+      { id: 'price', n: '値上げ', d: '全メニュー 20% 高く売る', ok: () => true, apply: (s) => (s.priceMul *= 1.2) },
+      { id: 'yobikomi', n: '呼び込み', d: '毎晩のお客さんが 2 人増える', ok: () => true, apply: (s) => (s.extra += 2) },
+      { id: 'chochin', n: 'ちょうちんを増やす', d: '黄色（絶品）の範囲が 2 倍', ok: () => true, apply: (s) => (s.perfMul *= 2) },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const $night = $('night'), $money = $('money'), $rent = $('rent');
+    const $queue = $('queue'), $order = $('order'), $zone = $('zone'), $perfect = $('perfect'), $cursor = $('cursor');
+    const $taps = $('taps'), $cook = $('cook'), $menu = $('menu'), $hint = $('hint');
+    const $play = $('play'), $shop = $('shop'), $shopmsg = $('shopmsg'), $picks = $('picks'), $lanterns = $('lanterns');
+    const help = document.querySelector('dialog.help');
+
+    let st, queue, cur, raf, last;
+
+    function hud() {
+      $night.textContent = st.night + 1;
+      $money.textContent = st.money;
+      $rent.textContent = RENT[st.night];
+      $menu.textContent = 'メニュー: ' + st.menu.map((k) => `${DISHES[k].n} ${Math.round(DISHES[k].price * st.priceMul)}円`).join(' / ');
+      $lanterns.innerHTML = icon('lantern').repeat(Math.min(7, 2 + st.perfMul));
+    }
+
+    function startNight() {
+      $play.hidden = false; $shop.hidden = true;
+      const n = 5 + st.night + st.extra;
+      queue = Array.from({ length: n }, () => CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)]);
+      st.tonight = 0;
+      hud();
+      nextCustomer();
+    }
+
+    function nextCustomer() {
+      if (!queue.length) return endNight();
+      $queue.innerHTML = icon('person').repeat(Math.min(6, queue.length)) + (queue.length > 6 ? `<small>+${queue.length - 6}</small>` : '');
+      $queue.setAttribute('aria-label', `お客さん ${queue.length} 人`);
+      const key = st.menu[Math.floor(Math.random() * st.menu.length)];
+      const d = DISHES[key];
+      cur = { d, hits: [], pos: 0, dir: 1, tapsLeft: d.taps };
+      $order.textContent = `「${d.n}ください」`;
+      placeZone();
+      $cook.disabled = false;
+      $hint.textContent = '白い線が緑に入ったら「焼く！」';
+    }
+
+    function placeZone() {
+      const w = Math.min(0.6, cur.d.zone * st.zoneMul);
+      cur.zw = w;
+      cur.zx = 0.05 + Math.random() * (0.9 - w);
+      cur.pw = Math.min(w, w * 0.25 * st.perfMul);
+      $zone.style.left = `${cur.zx * 100}%`; $zone.style.width = `${w * 100}%`;
+      $perfect.style.left = `${((w - cur.pw) / 2 / w) * 100}%`; $perfect.style.width = `${(cur.pw / w) * 100}%`;
+      $taps.textContent = cur.d.taps > 1 ? `あと ${cur.tapsLeft} 回` : '';
+    }
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (cur && !$cook.disabled && !help.open) {
+        const sp = 0.9 * cur.d.speed * st.speedMul * (1 + st.night * 0.06) * (1 + cur.hits.length * 0.15);
+        cur.pos += cur.dir * sp * dt;
+        if (cur.pos > 1) { cur.pos = 2 - cur.pos; cur.dir = -1; }
+        if (cur.pos < 0) { cur.pos = -cur.pos; cur.dir = 1; }
+        $cursor.style.left = `${cur.pos * 100}%`;
+      }
+      raf = requestAnimationFrame(tick);
+    }
+
+    function cook(e) {
+      e.preventDefault();
+      if (!cur || $cook.disabled) return;
+      const mid = cur.zx + cur.zw / 2;
+      const off = Math.abs(cur.pos - mid);
+      const q = off <= cur.pw / 2 ? 2 : off <= cur.zw / 2 ? 1 : 0;
+      vibrate(q === 2 ? [10, 20, 10] : q ? 10 : 40);
+      if (!q) return serve(0);
+      cur.hits.push(q);
+      cur.tapsLeft--;
+      if (cur.tapsLeft > 0) { placeZone(); return; }
+      serve(cur.hits.every((h) => h === 2) ? 2 : 1);
+    }
+
+    function serve(q) {
+      $cook.disabled = true;
+      const price = Math.round(cur.d.price * st.priceMul * (q === 2 ? 1.5 : q ? 1 : 0));
+      st.money += price; st.tonight += price; st.total += price;
+      if (q === 2) st.perfect++;
+      $order.textContent = q === 2 ? `絶品！ +${price}円` : q ? `まいど！ +${price}円` : '焦げた…お客さんが帰った';
+      $taps.textContent = '';
+      queue.shift();
+      hud();
+      setTimeout(nextCustomer, 750);
+    }
+
+    function endNight() {
+      cur = null;
+      const rent = RENT[st.night];
+      if (st.money < rent) return finish(false, rent);
+      st.money -= rent;
+      st.night++;
+      if (st.night >= NIGHTS) return finish(true);
+      $play.hidden = true; $shop.hidden = false;
+      $shopmsg.textContent = `${st.night} 晩目おつかれさま。売上 ${st.tonight} 円、場所代 ${rent} 円を払った。強化を 1 つ選ぼう`;
+      $hint.textContent = '';
+      hud();
+      const pool = UPGRADES.filter((u) => u.ok(st)).sort(() => Math.random() - 0.5).slice(0, 3);
+      $picks.replaceChildren(...pool.map((u) => {
+        const b = document.createElement('button');
+        b.innerHTML = `<b>${u.n}</b><small>${u.d}</small>`;
+        b.addEventListener('click', () => { u.apply(st); st.picked.push(u.n); startNight(); });
+        return b;
+      }));
+    }
+
+    function finish(win, rent) {
+      $cook.disabled = true;
+      const nights = win ? NIGHTS : st.night;
+      const rec = recordPlay(ID, { mode: 'free', score: st.total });
+      const title = win ? (st.total >= 40000 ? '伝説の屋台' : '7晩完走') : nights >= 4 ? 'あと少しで完走' : '店じまい';
+      showResult({
+        title,
+        score: `${st.total.toLocaleString()} 円`,
+        sub: (win ? '7 晩を乗り切った！' : `${nights + 1} 晩目の場所代 ${rent} 円が払えなかった`) + ` ・ 絶品 ${st.perfect} 皿` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best.toLocaleString()} 円`),
+        shareText: `Gamuni ${NAME}\n🏮 ${win ? '7晩完走' : `${nights}晩で店じまい`} ・ 累計 ${st.total.toLocaleString()}円\n${st.menu.map((k) => DISHES[k].e).join('')} ${title}`,
+        onRetry: reset,
+      });
+    }
+
+    function reset() {
+      cancelAnimationFrame(raf);
+      st = { night: 0, money: 0, total: 0, perfect: 0, tonight: 0, menu: ['tako'], zoneMul: 1, speedMul: 1, priceMul: 1, perfMul: 1, extra: 0, picked: [] };
+      startNight();
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    }
+
+    $cook.addEventListener('pointerdown', cook);
+    initShell({ onModeChange: () => reset() });
+    registerSW();
+  </script>
+</body>
+</html>

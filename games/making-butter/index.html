@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>メイキングバター - Gamuni Games</title>
+  <meta name="description" content="牛乳瓶を川に流して、ゴールまでの揺れでバターにする3D川下りゲーム。ブラウザで遊べます。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/making-butter/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/making-butter/">
+  <meta property="og:title" content="メイキングバター - Gamuni Games">
+  <meta property="og:description" content="牛乳瓶を川に流して、揺れでバターにする3D川下り。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/making-butter.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .hero {
+      margin-top: 12px; padding: 28px 20px; border-radius: var(--radius);
+      background: var(--c-accent-soft); text-align: center;
+    }
+    .hero .emoji { font-size: 4rem; line-height: 1; }
+    .hero h1 { margin: 8px 0 4px; font-size: 1.5rem; }
+    .hero p { margin: 0 0 16px; }
+    .info h2 { font-size: 1.05rem; margin: 24px 0 8px; }
+    .info p, .info li { font-size: .95rem; }
+  </style>
+</head>
+<body data-cat="deep">
+  <main class="portal" style="max-width:680px">
+    <a class="btn" href="../../#deep">← トップへ</a>
+    <section class="hero">
+      <div class="seal-mark" aria-hidden="true">乳</div>
+      <h1>メイキングバター</h1>
+      <p class="muted">1 ステージ 数分 ・ 3D</p>
+      <a class="btn btn--primary" href="play.html">あそぶ</a>
+    </section>
+
+    <section class="info">
+      <h2>どんなゲーム？</h2>
+      <p>牛乳瓶を川に流して、ゴールまでの揺れで中身をバターにする川下りゲームです。岩や丸太にぶつかるとバターに近づきますが、ビンが割れたら失敗。急流・滝・渦潮をくぐり抜けながら、ちょうどよく揺らしてゴールを目指します。</p>
+
+      <h2>操作</h2>
+      <ul>
+        <li>スマホ: 画面の左右を長押しで移動、上にはじいてジャンプ</li>
+        <li>PC: ← → で移動、Space でジャンプ、Esc／P で一時停止</li>
+        <li>ゲームパッド: 左スティック・十字キーで移動、A でジャンプ</li>
+      </ul>
+
+      <h2>コツ</h2>
+      <p>ぶつかりすぎるとビンが持ちません。バターの進み具合とビンの耐久を見比べて、ぶつかる障害物を選びましょう。ステージで★を取ると、さらに難しい挑戦が解放されます。</p>
+
+      <p class="note">読み込みに three.js（外部のサーバー）を使うため、初回は通信のある場所で開いてください。記録はこの端末の中に保存されます。</p>
+    </section>
+  </main>
+  <script type="module">import { registerSW } from '../../assets/js/core.js'; registerSW();</script>
+</body>
+</html>

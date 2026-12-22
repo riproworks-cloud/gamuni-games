@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>回覧板の町 - Gamuni Games</title>
+  <meta name="description" content="回覧板を家から家へ回す順番を考えるパズル。留守の時間、道をふさぐ犬、仲の悪いお隣さん。町は1週ごとに広がる。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/kairanban/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/kairanban/">
+  <meta property="og:title" content="回覧板の町 - Gamuni Games">
+  <meta property="og:description" content="回覧板を家から家へ回す順番を考えるパズル。留守の時間、道をふさぐ犬、仲の悪いお隣さん。町は1週ごとに広がる。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/kairanban.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .wrap { width: min(94vw, 400px); display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .info { display: flex; justify-content: space-between; font-size: .85rem; align-items: baseline; }
+    .info b { font-size: 1.05rem; }
+    .map { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 6px; border-radius: 10px; background: #d9d3c3; }
+    .c { aspect-ratio: 1; border-radius: 5px; background: #ece7da; display: grid; place-items: center; font-size: .64rem; line-height: 1.1; text-align: center; color: #444; position: relative; padding: 1px; }
+    .c.h { background: #fff; cursor: pointer; border: 1px solid #b8ad94; }
+    .c.h .i { font-size: 1.1rem; }
+    .c.dog { background: #e9d2c0; font-size: 1.2rem; }
+    .c.done { background: #d8eedd; border-color: var(--c-long); }
+    .c.here { outline: 3px solid var(--c-long); }
+    /* The map stays a light paper board: text on it uses darkened neon tokens to stay readable. */
+    .c .n { position: absolute; top: 1px; left: 3px; font-weight: 700; color: color-mix(in srgb, var(--c-long) 50%, #000); font-size: .7rem; }
+    .c .away { color: color-mix(in srgb, var(--c-brand) 62%, #000); }
+    .rules { font-size: .8rem; color: var(--c-muted); line-height: 1.5; margin: 0; }
+    .goal { margin: 0; font-size: .85rem; font-weight: 700; text-align: left; }
+    .log { font-size: .88rem; line-height: 1.5; margin: 0; min-height: 2.6em; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  </style>
+</head>
+<body class="game-page" data-cat="daily">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">回覧板の町</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage game-stage--scroll">
+      <div class="wrap">
+        <div class="info"><span>第 <b class="num" id="week"></b> 週 / 8 ・ <span id="nh"></span> 軒</span><span>いま <b class="num" id="clock"></b> ／ 締め切り <span class="num" id="dl"></span></span></div>
+        <p class="goal">次に回す家をタップ。全部の家を回り、締め切りまでに会長の家（🎌）へ届ける。</p>
+        <div class="map" id="map"></div>
+        <p class="rules" id="rules"></p>
+        <p class="log" id="log"></p>
+        <button class="btn btn--block" id="reset">この週をやり直す</button>
+      </div>
+    </main>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">次の週へ</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>回覧板を、自分の家（🏠）から町の全部の家に 1 回ずつ回し、最後に町内会長の家（🎌）へ届けます。次に渡す家をタップすると、そこまで歩きます（1 マス 5 分、渡すのに 2 分）。</p>
+      <p>家の下の赤い時刻は留守の時間です。留守のときに行くと、帰ってくるまで玄関の前で待つことになります。🐕 のマスは通れません。「仲が悪い」二軒は、続けて渡せません。</p>
+      <p>締め切りまでに会長の家に届ければ、その週は合格。早いほど ★ が増えます。町は 1 週ごとに広がり、8 週で終わります。1 週ごとに保存されます。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">回覧板を受け取る</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'kairanban';
+    const NAME = '回覧板の町';
+    const SAVE_KEY = 'gamuni:kairanban:save';
+    const G = 6, STEP = 5, HAND = 2, START = 9 * 60, WEEKS = 8;
+    const NAMES = ['佐藤', '鈴木', '高橋', '田中', '伊藤', '渡辺', '山本', '中村', '小林', '加藤', '吉田', '山田', '松本', '井上'];
+    const $ = (id) => document.getElementById(id);
+    const R = Math.random;
+    const hm = (m) => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`;
+    let s, z, play;
+    const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+
+    function bfs(dogs, a, b) {
+      const key = (x, y) => y * G + x;
+      const blocked = new Set(dogs.map(([x, y]) => key(x, y)));
+      const q = [[a[0], a[1], 0]], seen = new Set([key(a[0], a[1])]);
+      while (q.length) {
+        const [x, y, d] = q.shift();
+        if (x === b[0] && y === b[1]) return d;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy, k = key(nx, ny);
+          if (nx < 0 || ny < 0 || nx >= G || ny >= G || blocked.has(k) || seen.has(k)) continue;
+          seen.add(k); q.push([nx, ny, d + 1]);
+        }
+      }
+      return Infinity;
+    }
+
+    // Build a town from a hidden valid route, so every week can be solved.
+    function makeTown(week) {
+      for (;;) {
+        const n = Math.min(12, 4 + week);
+        const cells = []; for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) cells.push([x, y]);
+        cells.sort(() => R() - 0.5);
+        const pos = cells.slice(0, n);
+        const dogs = week >= 2 ? cells.slice(n, n + Math.min(6, Math.floor(week * 0.8))) : [];
+        const names = [...NAMES].sort(() => R() - 0.5).slice(0, n);
+        const houses = pos.map((p, i) => ({ p, name: i === 0 ? '自分' : i === n - 1 ? '会長' : names[i], away: null }));
+        let ok = true;
+        for (let i = 1; i < n && ok; i++) if (bfs(dogs, houses[0].p, houses[i].p) === Infinity) ok = false;
+        if (!ok) continue;
+        // hidden route: mostly nearest-next with occasional detours, so it is short but not obvious
+        const left = new Set([...Array(n - 2)].map((_, i) => i + 1));
+        const route = [0];
+        while (left.size) {
+          const cur = houses[route[route.length - 1]].p;
+          const opts = [...left].sort((x, y) => bfs(dogs, cur, houses[x].p) - bfs(dogs, cur, houses[y].p));
+          const nx = R() < 0.3 && opts.length > 1 ? opts[1] : opts[0];
+          route.push(nx); left.delete(nx);
+        }
+        route.push(n - 1);
+        let t = START; const arrive = [START];
+        for (let i = 1; i < route.length; i++) { t += bfs(dogs, houses[route[i - 1]].p, houses[route[i]].p) * STEP + HAND; arrive[i] = t; }
+        // absence windows that the hidden route avoids
+        route.forEach((h, i) => {
+          if (i === 0 || i === route.length - 1 || R() > Math.min(0.7, 0.25 + week * 0.07)) return;
+          const len = 20 + Math.floor(R() * 4) * 10;
+          const before = R() < 0.5;
+          const st = before ? arrive[i] - len - 5 - Math.floor(R() * 3) * 5 : arrive[i] + 5 + Math.floor(R() * 3) * 5;
+          if (st < START) return;
+          houses[h].away = [Math.round(st / 5) * 5, Math.round((st + len) / 5) * 5];
+        });
+        const feud = [];
+        if (week >= 3) {
+          for (let k = 0; k < Math.min(3, week - 2) * 3 && feud.length < Math.min(3, week - 2); k++) {
+            const a = 1 + Math.floor(R() * (n - 2)), b = 1 + Math.floor(R() * (n - 2));
+            if (a === b) continue;
+            const ia = route.indexOf(a), ib = route.indexOf(b);
+            if (Math.abs(ia - ib) === 1 || feud.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) continue;
+            feud.push([a, b]);
+          }
+        }
+        const deadline = Math.ceil((t + 4 + week) / 5) * 5;
+        return { houses, dogs, feud, deadline, best: t };
+      }
+    }
+
+    function startWeek() {
+      play = { at: 0, t: START, done: [0], trail: [0], misses: 0 };
+      $('log').textContent = `第 ${s.week} 週。回覧板が回ってきた。`;
+      draw();
+    }
+
+    function draw() {
+      $('week').textContent = s.week; $('nh').textContent = z.houses.length; $('clock').textContent = hm(play.t); $('dl').textContent = hm(z.deadline);
+      const cellAt = {};
+      z.houses.forEach((h, i) => { cellAt[h.p[1] * G + h.p[0]] = i; });
+      const dogSet = new Set(z.dogs.map(([x, y]) => y * G + x));
+      let html = '';
+      for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+        const k = y * G + x;
+        if (dogSet.has(k)) { html += '<div class="c dog">🐕</div>'; continue; }
+        const i = cellAt[k];
+        if (i == null) { html += '<div class="c"></div>'; continue; }
+        const h = z.houses[i], done = play.done.includes(i), order = play.trail.indexOf(i);
+        html += `<div class="c h${done ? ' done' : ''}${play.at === i ? ' here' : ''}" data-i="${i}">${order >= 0 ? `<span class="n">${order + 1}</span>` : ''}<span class="i">${i === 0 ? '🏠' : i === z.houses.length - 1 ? '🎌' : '🏡'}</span>${h.name}${h.away ? `<span class="away">${hm(h.away[0])}-${hm(h.away[1])}</span>` : ''}</div>`;
+      }
+      $('map').innerHTML = html;
+      $('rules').textContent = z.feud.length ? `仲が悪い: ${z.feud.map(([a, b]) => `${z.houses[a].name}と${z.houses[b].name}`).join('、')}（続けて渡せない）` : '仲の悪い家はない。';
+    }
+
+    $('map').addEventListener('click', (e) => {
+      const el = e.target.closest('.c.h'); if (!el) return;
+      const i = +el.dataset.i, n = z.houses.length;
+      if (play.done.includes(i)) { $('log').textContent = 'その家にはもう渡した。'; return; }
+      if (i === n - 1 && play.done.length < n - 1) { $('log').textContent = '会長の家は最後。まだ回っていない家がある。'; return; }
+      const holder = play.trail[play.trail.length - 1];
+      if (z.feud.some(([a, b]) => (a === holder && b === i) || (b === holder && a === i))) { $('log').textContent = `${z.houses[holder].name}さんは「${z.houses[i].name}さんには渡したくない」と言う。`; vibrate([10, 30, 10]); return; }
+      const d = bfs(z.dogs, z.houses[play.at].p, z.houses[i].p);
+      play.t += d * STEP; play.at = i;
+      const h = z.houses[i];
+      if (h.away && play.t >= h.away[0] && play.t < h.away[1]) {
+        play.misses++; vibrate([20, 40, 20]);
+        const back = h.away[1];
+        play.t = back + HAND; play.done.push(i); play.trail.push(i);
+        $('log').textContent = `${h.name}さんは留守だった。${hm(back)} に帰ってくるまで待って渡した。`;
+        if (play.done.length === n) { draw(); finishWeek(); return; }
+      } else {
+        play.t += HAND; play.done.push(i); play.trail.push(i); vibrate(10);
+        $('log').textContent = `${h.name}さんに渡した。`;
+        if (play.done.length === n) { draw(); finishWeek(); return; }
+      }
+      const canMove = z.houses.some((_, j) => j > 0 && !play.done.includes(j) && (j !== n - 1 || play.done.length === n - 1) && !z.feud.some(([a, b]) => (a === i && b === j) || (b === i && a === j)));
+      if (!canMove) $('log').textContent += ' ……次に渡せる家がない。この週をやり直す。';
+      draw();
+    });
+    $('reset').addEventListener('click', startWeek);
+
+    function finishWeek() {
+      const over = play.t - z.deadline;
+      const st = over > 0 ? 0 : play.t <= z.best + 5 ? 3 : play.t <= z.deadline - 10 ? 2 : 1;
+      s.stars.push(st); s.week++;
+      const last = s.week > WEEKS;
+      persist();
+      const msg = over > 0 ? `締め切りに ${over} 分遅れた。` : `${hm(play.t)} に会長の家へ届いた。`;
+      if (last) {
+        localStorage.removeItem(SAVE_KEY);
+        const total = s.stars.reduce((a, b) => a + b, 0);
+        const title = total >= 21 ? '町いちばんの回覧板名人' : total >= 15 ? '頼れるご近所さん' : total >= 9 ? 'ふつうのご近所さん' : '回覧板がよく止まる家';
+        recordPlay(ID, { mode: 'free', score: total });
+        showResult({ title, score: `★ ${total} / 24`, sub: `8 週の回覧板を回し終えた。最後の週: ${msg}`, shareText: `Gamuni ${NAME}\n📋 ${title}（★${total}/24）\n${s.stars.map((x) => ['❌', '⭐', '⭐⭐', '🌟'][x]).join(' ')}`, onRetry: () => { s = { week: 1, stars: [] }; z = makeTown(1); s.town = z; persist(); startWeek(); } });
+      } else {
+        showResult({ title: st ? `第 ${s.week - 1} 週 合格` : `第 ${s.week - 1} 週 遅刻`, score: '★'.repeat(st) || '★なし', sub: `${msg} 留守で待った回数 ${play.misses}。目安の回り方なら ${hm(z.best)}。`, shareText: `Gamuni ${NAME}\n📋 第${s.week - 1}週 ★${st}`, onRetry: () => { z = makeTown(s.week); s.town = z; persist(); startWeek(); }, retryLabel: '次の週へ' });
+      }
+    }
+
+    function boot() {
+      try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { s = null; }
+      if (!s || !s.town) { s = { week: 1, stars: [] }; s.town = makeTown(1); persist(); }
+      z = s.town;
+      startWeek();
+    }
+    window.__game = { get z() { return z; }, get play() { return play; }, get s() { return s; }, bfs, tap: (i) => document.querySelector(`.c.h[data-i="${i}"]`)?.click(), makeTown };
+    initShell({ onModeChange: () => boot() });
+    registerSW();
+  </script>
+</body>
+</html>

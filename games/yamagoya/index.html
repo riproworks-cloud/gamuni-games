@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>山小屋の主人 - Gamuni Games</title>
+  <meta name="description" content="夏山の30日。泊まった登山者の装備と経験と明日の天気を見て、送り出すか、楽な道を勧めるか、もう一晩待たせるか。止めすぎると文句、送りすぎると事故。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/yamagoya/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/yamagoya/">
+  <meta property="og:title" content="山小屋の主人 - Gamuni Games">
+  <meta property="og:description" content="夏山の30日。泊まった登山者の装備と経験と明日の天気を見て、送り出すか、楽な道を勧めるか、もう一晩待たせるか。止めすぎると文句、送りすぎると事故。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/yamagoya.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .wrap { width: min(94vw, 400px); display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .info { display: flex; justify-content: space-between; font-size: .85rem; }
+    .fc { border: 1px solid var(--c-text); border-radius: 8px; padding: 8px 10px; background: var(--c-surface); font-size: .85rem; line-height: 1.55; }
+    .fc .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; text-align: center; font-size: .72rem; }
+    .fc .bars div { border-radius: 4px; padding: 2px 0; background: var(--c-bg); }
+    .parties { display: grid; gap: 6px; }
+    .pt { border: 1px solid var(--c-line); border-radius: 8px; padding: 6px 8px; background: var(--c-surface); font-size: .8rem; line-height: 1.45; }
+    .pt b { font-size: .9rem; }
+    .pt .tags { display: block; }
+    .pt .tags .bad { display: inline-block; background: #fbe3e1; color: #a3352a; border-radius: 999px; padding: 0 7px; margin: 2px 3px 0 0; font-size: .74rem; font-weight: 700; }
+    .ch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; }
+    .ch button { font: inherit; font-size: .78rem; padding: 10px 2px; border-radius: 6px; border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-text); cursor: pointer; }
+    .ch button.on { background: var(--c-long); color: var(--c-accent-ink); border-color: var(--c-long); }
+    .log { font-size: .84rem; line-height: 1.55; margin: 0; min-height: 2.6em; }
+  </style>
+</head>
+<body class="game-page" data-cat="long">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">山小屋の主人</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage game-stage--scroll">
+      <div class="wrap">
+        <div class="info"><span><b class="num" id="day"></b> 日目 / 30 ・ 泊まり <b class="num" id="beds"></b>/20</span><span>評判 <b class="num" id="rep"></b> ・ 事故 <b class="num" id="acc"></b></span></div>
+        <div class="fc" id="fc"></div>
+        <div class="parties" id="parties"></div>
+        <p class="log" id="log"></p>
+        <button class="btn btn--primary btn--block" id="dawn">夜が明ける</button>
+      </div>
+    </main>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">次の夏</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>夏山の山小屋の主人です。毎晩、泊まった登山者に明日のことを助言します。「そのまま」「頂上だけにする」（楽な往復の道）「もう一晩待つ」の 3 つから選びます。</p>
+      <p>危なさは、道の難しさ・明日の天気・経験・装備・体調で決まります。無事に歩き終えると評判が上がり、事故があると大きく下がります。待たせたり道を変えさせたりした日が晴れると文句を言われ、荒れると感謝されます。ベテランは助言を聞かないこともあります。</p>
+      <p>待つ人はもう一晩泊まるので、ベッド（20）を使います。いっぱいだと新しい人を泊められません。30 日間。1 日ごとに保存されます。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">小屋のランプをつける</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'yamagoya';
+    const NAME = '山小屋の主人';
+    const SAVE_KEY = 'gamuni:yamagoya:save';
+    const DAYS = 30, BEDS = 20;
+    const ROUTES = { summit: ['頂上往復', 0.02], traverse: ['尾根の縦走', 0.05], ridge: ['岩場の道', 0.1] };
+    const WX = [['clear', '☀ 晴れ'], ['thunder', '⛈ 午後に雷'], ['rain', '🌧 雨と風'], ['storm', '🌀 荒天']];
+    const WMUL = { clear: { summit: 0.5, traverse: 0.5, ridge: 0.5 }, thunder: { summit: 1, traverse: 3, ridge: 4 }, rain: { summit: 2, traverse: 3, ridge: 5 }, storm: { summit: 6, traverse: 8, ridge: 12 } };
+    const EXP = { 初心者: 2, 経験者: 1, ベテラン: 0.5 };
+    const NAMES = ['大学の山岳部', '夫婦', '会社の同僚', 'ひとり旅の人', '親子', '友だち同士', 'ツアーの一行', '写真を撮りに来た人'];
+    const REG = { name: '工藤さん', lines: ['「今年も来たよ。この小屋の朝飯がいちばんだ」', '「若い頃はこの岩場を毎週歩いた」', '「あんたの言うことは聞くようにしてるんだ」', '「来年は孫を連れてくるよ」'] };
+    const $ = (id) => document.getElementById(id);
+    const R = Math.random, pick = (a) => a[Math.floor(R() * a.length)];
+    let s;
+    const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+
+    function makeForecast(day) {
+      const late = day > 18; // late summer: more unstable
+      let p = [0.55, 0.25, 0.15, 0.05];
+      if (late) p = [0.4, 0.25, 0.2, 0.15];
+      // jiggle so each day differs
+      p = p.map((x) => x * (0.4 + R() * 1.2)); const t = p.reduce((a, b) => a + b, 0);
+      return p.map((x) => Math.round((x / t) * 100));
+    }
+    function newParty(day) {
+      const exp = pick(['初心者', '初心者', '経験者', '経験者', 'ベテラン']);
+      const route = pick(exp === '初心者' ? ['summit', 'traverse', 'ridge'] : ['traverse', 'ridge', 'ridge', 'summit']);
+      const tags = [];
+      if (R() < (exp === '初心者' ? 0.45 : 0.15)) tags.push(pick(['雨具なし', '軽装', 'ヘッドランプなし']));
+      if (R() < 0.2) tags.push(pick(['疲れている', '高山病ぎみ']));
+      const reg = day % 7 === 3;
+      return { name: reg ? REG.name : pick(NAMES), n: reg ? 1 : 1 + Math.floor(R() * 4), exp: reg ? 'ベテラン' : exp, route: reg ? 'ridge' : route, tags, choice: 'go', waited: 0, reg };
+    }
+    function risk(p, wx, route) {
+      let r = ROUTES[route][1] * WMUL[wx][route] * EXP[p.exp];
+      if (p.tags.some((t) => ['雨具なし', '軽装', 'ヘッドランプなし'].includes(t))) r *= wx === 'clear' ? 1.2 : 2;
+      if (p.tags.some((t) => ['疲れている', '高山病ぎみ'].includes(t))) r *= 1.6;
+      return Math.min(0.9, r);
+    }
+
+    function fresh() { s = { day: 1, rep: 20, acc: 0, rescue: 0, ok: 0, parties: [], fc: makeForecast(1), marks: [], regTalk: 0 }; arrive(); }
+    function arrive() {
+      const used = s.parties.reduce((a, p) => a + p.n, 0);
+      let room = BEDS - used, turned = 0;
+      const n = 2 + Math.floor(R() * 3);
+      for (let k = 0; k < n; k++) { const p = newParty(s.day); if (p.n <= room) { s.parties.push(p); room -= p.n; } else turned += p.n; if (p.reg) break; }
+      s.turned = turned;
+    }
+
+    function draw() {
+      $('day').textContent = s.day; $('rep').textContent = s.rep; $('acc').textContent = s.acc;
+      $('beds').textContent = s.parties.reduce((a, p) => a + p.n, 0);
+      $('fc').innerHTML = `あしたの天気（山の予報）<div class="bars">${WX.map(([, t], i) => `<div>${t}<br><b>${s.fc[i]}%</b></div>`).join('')}</div>${s.turned ? `<div class="muted" style="font-size:.75rem">満室で ${s.turned} 人を断った。</div>` : ''}`;
+      $('parties').innerHTML = s.parties.map((p, i) => `<div class="pt"><b>${p.name}</b>（${p.n} 人・${p.exp}）${p.waited ? ` <span class="muted">${p.waited} 晩目の足止め</span>` : ''}<br>あしたの予定: ${ROUTES[p.route][0]} <span class="tags">${p.tags.map((t) => `<span class="bad">⚠ ${t}</span>`).join('')}</span><div class="ch">${[['go', 'そのまま'], ['summit', '頂上だけに'], ['wait', 'もう一晩待つ']].map(([k, t]) => `<button class="${p.choice === k ? 'on' : ''}" data-i="${i}" data-c="${k}"${k === 'summit' && p.route === 'summit' ? ' disabled' : ''}>${t}</button>`).join('')}</div></div>`).join('') || '<div class="muted">今夜は泊まりの客がいない。</div>';
+    }
+    $('parties').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; s.parties[+b.dataset.i].choice = b.dataset.c; vibrate(5); persist(); draw(); });
+
+    $('dawn').addEventListener('click', () => {
+      // draw the real weather from the forecast
+      let r = R() * 100, wi = 0; for (; wi < 3; wi++) { r -= s.fc[wi]; if (r < 0) break; }
+      const wx = WX[wi][0];
+      const lines = [`朝の天気: ${WX[wi][1]}。`]; let dr = 0;
+      const stay = [];
+      for (const p of s.parties) {
+        let c = p.choice;
+        if (p.exp === 'ベテラン' && !p.reg && c !== 'go' && R() < 0.3) { c = 'go'; lines.push(`${p.name}は「慣れてるから」と予定どおり出発した。`); }
+        if (c === 'wait') {
+          if (wx === 'clear') { dr -= 1; lines.push(`${p.name}「晴れてるじゃないか…」`); } else { dr += 1; lines.push(`${p.name}「待ってよかった」`); }
+          p.waited++; p.choice = 'go';
+          if (p.waited >= 3) lines.push(`${p.name}は下山した。`); else { stay.push(p); continue; }
+          continue;
+        }
+        const route = c === 'summit' ? 'summit' : p.route;
+        if (R() < risk(p, wx, route)) {
+          if (R() < 0.45) { dr -= 10; s.rescue++; s.acc++; lines.push(`<b>${p.name}が${ROUTES[route][0]}で動けなくなり、救助を呼んだ。</b>`); s.marks.push('🚁'); }
+          else { dr -= 3; s.acc++; lines.push(`${p.name}が${ROUTES[route][0]}でけがをして、引き返した。`); s.marks.push('🩹'); }
+        } else {
+          let g = route === 'ridge' ? 3 : route === 'traverse' ? 2 : 1;
+          if (c === 'summit') { if (wx === 'clear') { g = -1; lines.push(`${p.name}「本当は${ROUTES[p.route][0]}に行きたかったなあ」`); } else g = 1; }
+          dr += g; s.ok += p.n;
+          if (p.reg) { lines.push(REG.lines[s.regTalk % REG.lines.length]); s.regTalk++; }
+        }
+      }
+      s.rep = Math.max(0, s.rep + dr);
+      s.parties = stay;
+      s.day++;
+      if (s.day > DAYS) { finish(lines); return; }
+      s.fc = makeForecast(s.day);
+      arrive(); persist();
+      $('log').innerHTML = lines.join(' ') + `（評判 ${dr >= 0 ? '+' : ''}${dr}）`;
+      vibrate(12); draw();
+    });
+    function finish(lines) {
+      localStorage.removeItem(SAVE_KEY);
+      const title = s.rescue === 0 && s.rep >= 110 ? '山の守り人' : s.rescue <= 2 && s.rep >= 80 ? '頼れる小屋の主人' : s.rep >= 50 ? 'ふつうの山小屋' : s.acc ? '事故の多い夏' : '足止めの多い夏';
+      recordPlay(ID, { mode: 'free', score: s.rep });
+      showResult({ title, score: `評判 ${s.rep} ・ 救助 ${s.rescue}`, sub: `30 日で ${s.ok} 人を無事に送り出した。けがと救助あわせて ${s.acc} 件。`, shareText: `Gamuni ${NAME}\n⛰ ${title}（評判${s.rep}）\n${s.marks.join('') || '事故なし'}`, onRetry: () => { fresh(); persist(); $('log').textContent = '新しい夏山のシーズンが始まった。'; draw(); } });
+    }
+    function boot() {
+      try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { s = null; }
+      if (!s) { fresh(); persist(); $('log').textContent = '山小屋の主人を引き継いだ。今夜の客が着いた。'; } else $('log').textContent = `${s.day} 日目の夜。続きから。`;
+      draw();
+    }
+    window.__game = { get s() { return s; }, risk, WX, dawn: () => $('dawn').click(), reset() { fresh(); persist(); draw(); } };
+    initShell({ onModeChange: () => boot() });
+    registerSW();
+  </script>
+</body>
+</html>

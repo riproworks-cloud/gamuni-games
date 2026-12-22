@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>それ、コンビニより多い？ - Gamuni Games</title>
+  <meta name="description" content="歯医者とコンビニ、神社とお寺。日本の統計の二択に7問答える。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/dotchi-nippon/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/dotchi-nippon/">
+  <meta property="og:title" content="それ、コンビニより多い？ - Gamuni Games">
+  <meta property="og:description" content="歯医者とコンビニ、神社とお寺。日本の「どっちが多い」を7問。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/dotchi-nippon.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .game-stage { gap: 10px; }
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    .q { font-size: 1.05rem; margin: 4px 0; text-align: center; }
+    .cards { display: grid; gap: 10px; width: 100%; }
+    .card { position: relative; overflow: hidden; padding: 16px; min-height: 84px; border: 1px solid var(--c-text); border-radius: var(--radius); background: var(--c-surface); color: var(--c-text); font-size: 1.15rem; font-weight: 700; text-align: left; }
+    .card .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--c-accent-soft); transition: width .6s; z-index: 0; }
+    .card span { position: relative; z-index: 1; display: block; }
+    .card .val { font-size: .9rem; font-weight: 400; margin-top: 4px; min-height: 1.2em; }
+    .card.win { border-width: 3px; }
+    .card:disabled { opacity: 1; }
+    .vs { text-align: center; color: var(--c-muted); font-size: .8rem; margin: -4px 0; }
+    .src { font-size: .72rem; color: var(--c-muted); min-height: 3em; text-align: left; width: 100%; }
+    .verdict { font-size: 1.3rem; font-weight: 700; min-height: 1.4em; margin: 0; }
+  </style>
+</head>
+<body class="game-page" data-cat="daily">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">それ、コンビニより多い？</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="info"><span><span class="num" id="round">1</span> / 7 問</span><span>正解 <b class="num" id="ok">0</b></span></div>
+      <p class="q" id="q">どっちが多い？</p>
+      <div class="cards">
+        <button class="card" id="a"><i class="fill"></i><span class="name"></span><span class="val num"></span></button>
+        <div class="vs">VS</div>
+        <button class="card" id="b"><i class="fill"></i><span class="name"></span><span class="val num"></span></button>
+      </div>
+      <p class="verdict" id="verdict"></p>
+      <p class="src" id="src"></p>
+    </main>
+    <p class="game-hint" id="hint">多いと思う方をタップ</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>日本の統計から 2 つを並べて出します。数が多い（大きい）と思う方をタップしてください。全 7 問です。</p>
+      <p>答えると実際の数字と出典が出ます。数字は公的な統計や業界団体の公表値で、調べた時点のものです（年や月が違う数字を比べている問題もあります）。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import { icon, drawIcon } from '../../assets/js/icons.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'dotchi-nippon';
+    const NAME = 'それ、コンビニより多い？';
+    const ROUNDS = 7;
+
+    // Figures and sources checked on 2026-12-20. Keep the unit and the date in `v` so players see what is compared.
+    const F = {
+      dental: { n: '歯医者（歯科診療所）', x: 65475, v: '65,475 施設（2025年12月末）', s: '厚生労働省「医療施設動態調査」' },
+      konbini: { n: 'コンビニ', x: 55736, v: '55,736 店（2024年末）', s: '日本フランチャイズチェーン協会「コンビニエンスストア統計調査」' },
+      shrine: { n: '神社', x: 80709, v: '80,709 社', s: '文化庁「宗教年鑑」令和5年版' },
+      temple: { n: 'お寺', x: 76634, v: '76,634 寺', s: '文化庁「宗教年鑑」令和5年版' },
+      beauty: { n: '美容室（美容所）', x: 274070, v: '274,070 施設（2024年3月末）', s: '厚生労働省「衛生行政報告例」令和5年度' },
+      barber: { n: '床屋さん（理容所）', x: 110297, v: '110,297 施設（2024年3月末）', s: '厚生労働省「衛生行政報告例」令和5年度' },
+      post: { n: '郵便局', x: 24185, v: '24,185 局（2024年度末）', s: '総務省「情報通信白書」令和7年版' },
+      gas: { n: 'ガソリンスタンド', x: 27009, v: '27,009 か所（2024年度末）', s: '資源エネルギー庁「揮発油販売業者数及び給油所数」' },
+      island: { n: '日本の島', x: 14125, v: '14,125 島', s: '国土地理院「我が国の島を数えました」(2023)' },
+      vending: { n: '飲み物の自動販売機', x: 2218600, v: '約 221.9 万台（2023年末）', s: '日本自動販売システム機械工業会' },
+      pupils: { n: '全国の小学生', x: 5941733, v: '5,941,733 人（2024年5月）', s: '文部科学省「学校基本調査」令和6年度' },
+      biwako: { n: '琵琶湖の面積', x: 669.26, v: '669.26 km²', s: '国土地理院「全国都道府県市区町村別面積調」（滋賀県の資料より）' },
+      tokyo23: { n: '東京23区の面積', x: 627.5, v: '約 627.5 km²', s: '国土地理院「全国都道府県市区町村別面積調」' },
+      fuji: { n: '富士山の高さ', x: 3776, v: '3,776 m', s: '国土地理院' },
+      tree6: { n: 'スカイツリー 6 本分', x: 3804, v: '634 m × 6 = 3,804 m', s: '東京スカイツリーの高さ 634 m' },
+    };
+    const PAIRS = [
+      ['dental', 'konbini'], ['shrine', 'temple'], ['beauty', 'barber'], ['beauty', 'konbini'],
+      ['biwako', 'tokyo23'], ['post', 'gas'], ['vending', 'pupils'], ['fuji', 'tree6'],
+      ['island', 'post'], ['dental', 'temple'], ['gas', 'barber'], ['island', 'shrine'], ['konbini', 'gas'],
+    ];
+
+    const $round = document.getElementById('round');
+    const $ok = document.getElementById('ok');
+    const $verdict = document.getElementById('verdict');
+    const $src = document.getElementById('src');
+    const $hint = document.getElementById('hint');
+    const cards = [document.getElementById('a'), document.getElementById('b')];
+
+    let deck = [], round = 0, marks = [], cur = null, locked = false;
+
+    function nextRound() {
+      const pair = deck[round];
+      cur = (Math.random() < 0.5 ? pair : [pair[1], pair[0]]).map((k) => F[k]);
+      $round.textContent = round + 1;
+      cards.forEach((c, i) => {
+        c.querySelector('.name').textContent = cur[i].n;
+        c.querySelector('.val').textContent = '';
+        c.querySelector('.fill').style.width = '0';
+        c.classList.remove('win');
+        c.disabled = false;
+      });
+      $verdict.textContent = '';
+      $src.textContent = '';
+      $hint.textContent = '多いと思う方をタップ';
+      locked = false;
+    }
+
+    function pick(i) {
+      if (locked) return;
+      locked = true;
+      const win = cur[0].x > cur[1].x ? 0 : 1;
+      const right = i === win;
+      marks.push(right);
+      const max = Math.max(cur[0].x, cur[1].x);
+      cards.forEach((c, j) => {
+        c.disabled = true;
+        c.querySelector('.val').textContent = cur[j].v;
+        c.querySelector('.fill').style.width = `${(cur[j].x / max) * 100}%`;
+        c.classList.toggle('win', j === win);
+      });
+      $verdict.innerHTML = right ? `${icon('maru')} 正解！` : `${icon('batsu')} ざんねん`;
+      $ok.textContent = marks.filter(Boolean).length;
+      $src.textContent = `出典: ${[...new Set([cur[0].s, cur[1].s])].join(' / ')}`;
+      $hint.textContent = '';
+      vibrate(right ? [15, 30, 15] : 30);
+      setTimeout(() => { round++; round < ROUNDS ? nextRound() : finish(); }, 2400);
+    }
+
+    function reset() {
+      deck = PAIRS.map((p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]).slice(0, ROUNDS).map((x) => x[1]);
+      round = 0; marks = [];
+      $ok.textContent = '0';
+      nextRound();
+    }
+
+    function finish() {
+      const n = marks.filter(Boolean).length;
+      const rec = recordPlay(ID, { mode: 'free', score: n });
+      const title = n === 7 ? 'ニッポン博士' : n >= 5 ? '物知り' : n >= 3 ? 'ふつうの日本人' : '異世界から来た人';
+      showResult({
+        title,
+        score: `${n} / 7`,
+        sub: rec.isNewBest ? '自己ベスト！' : `ベスト ${rec.best} / 7`,
+        shareText: `Gamuni ${NAME}\n${marks.map((m) => (m ? '🟩' : '🟥')).join('')} ${n}/7\n${title}`,
+        onRetry: reset,
+      });
+    }
+
+    cards.forEach((c, i) => c.addEventListener('click', () => pick(i)));
+    initShell({ onModeChange: () => reset() });
+    registerSW();
+  </script>
+</body>
+</html>

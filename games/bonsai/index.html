@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>盆栽百年 - Gamuni Games</title>
+  <meta name="description" content="1年に3本だけ枝を切って、盆栽をお手本の形に近づける。祖父、父、自分と三代30年。10年ごとの品評会で形を競う。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/bonsai/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/bonsai/">
+  <meta property="og:title" content="盆栽百年 - Gamuni Games">
+  <meta property="og:description" content="1年に3本だけ枝を切って、盆栽をお手本の形に近づける。祖父、父、自分と三代30年。10年ごとの品評会で形を競う。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/bonsai.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .wrap { width: min(94vw, 400px); display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .info { display: flex; justify-content: space-between; font-size: .85rem; align-items: baseline; }
+    .info b { font-size: 1.05rem; }
+    canvas { width: 100%; aspect-ratio: 6 / 7; border: 1px solid var(--c-line); border-radius: 10px; background: #f3efe4; touch-action: manipulation; cursor: pointer; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .log { font-size: .88rem; min-height: 2.8em; line-height: 1.5; margin: 0; }
+    .shapes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .shapes button { font: inherit; padding: 10px; border-radius: var(--radius-s); border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-text); cursor: pointer; text-align: left; }
+    .shapes small { display: block; color: var(--c-muted); font-size: .72rem; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="game-page" data-cat="care">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">盆栽百年</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage game-stage--scroll">
+      <div class="wrap">
+        <section id="pick">
+          <h2 style="margin:4px 0">どの形に仕立てる？</h2>
+          <p class="log">祖父が小さな苗木を買ってきた。お手本の形を 1 つ選ぶ。</p>
+          <div class="shapes" id="shapes"></div>
+        </section>
+        <section id="play" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+          <div class="info"><span><b class="num" id="year"></b> 年目 ・ <span id="owner"></span></span><span>お手本に <b class="num" id="match"></b></span></div>
+          <canvas id="cv" width="600" height="700"></canvas>
+          <p class="log" id="log"></p>
+          <div class="row">
+            <button class="btn" id="undo">切るのをやめる</button>
+            <button class="btn btn--primary" id="next">1 年すすめる</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <p class="game-hint" id="hint">枝をタップすると切れる。1 年に 3 本まで</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">新しい苗木</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>苗木を 30 年かけて、お手本の形（点線）に近づけます。枝をタップすると、その先ごと切れます。切れるのは 1 年に 3 本まで。「1 年すすめる」で、枝の先がそれぞれ伸びて分かれます。</p>
+      <p>切った枝は戻りません。今年切った枝だけは「切るのをやめる」で戻せます。お手本からはみ出した枝を早めに切り、足りない所には枝を残して伸ばします。</p>
+      <p>10 年ごとに品評会があり、持ち主が祖父、父、自分と代わります。3 回の品評会の点で結果が決まります。毎年保存されます。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">苗木を受け取る</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'bonsai';
+    const NAME = '盆栽百年';
+    const SAVE_KEY = 'gamuni:bonsai:save';
+    const BEST_KEY = 'gamuni:bonsai:best';
+    const CW = 600, CH = 700, BASE = [300, 610], G = 30, CELL = CW / G;
+    const YEARS = 30, CUTS = 3;
+    const OWNERS = ['祖父', '父', '自分'];
+    // target silhouettes in canvas coordinates (polygons)
+    const SHAPES = {
+      chokkan: { n: '直幹', d: 'まっすぐな三角', poly: [[300, 130], [430, 540], [170, 540]] },
+      houki: { n: '箒立ち', d: '扇のように広がる（やさしい）', poly: (() => { const p = []; for (let a = 0; a <= 20; a++) { const t = Math.PI * (a / 20); p.push([300 - Math.cos(t) * 190, 470 - Math.sin(t) * 300]); } p.push([300, 520]); return p; })() },
+      fukinagashi: { n: '吹き流し', d: '風で右へなびく', poly: [[250, 520], [270, 330], [380, 240], [540, 260], [520, 360], [380, 400], [330, 520]] },
+      bunjin: { n: '文人木', d: '細く高く、上だけ茂る（むずかしい）', poly: [[270, 560], [255, 330], [190, 250], [230, 130], [390, 130], [420, 240], [345, 330], [330, 560]] },
+    };
+    const $ = (id) => document.getElementById(id);
+    const cv = $('cv'), g = cv.getContext('2d');
+    let s, cutThisYear = [], mask = null;
+    const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+
+    // tree: flat list of nodes {id, p (parent id), x, y, a (angle), len, d (depth), dead}
+    function seedTree() { return [{ id: 0, p: -1, x: BASE[0], y: BASE[1], a: -Math.PI / 2, len: 60, d: 0 }]; }
+    const tipOf = (n) => [n.x + Math.cos(n.a) * n.len, n.y + Math.sin(n.a) * n.len];
+    const childrenOf = (id) => s.tree.filter((n) => n.p === id && !n.dead);
+    const alive = () => s.tree.filter((n) => !n.dead);
+
+    function grow() {
+      const live = alive();
+      const tips = live.filter((n) => !live.some((c) => c.p === n.id));
+      const crowded = tips.length > 70;
+      let nextId = Math.max(...s.tree.map((n) => n.id)) + 1;
+      for (const t of tips) {
+        if (t.d >= 14 || Math.random() > 0.55) continue;
+        const [x, y] = tipOf(t);
+        if (y < 40 || x < 20 || x > CW - 20) continue;
+        const two = !crowded && Math.random() < 0.75;
+        const spread = 0.32 + Math.random() * 0.3;
+        // branches lean slightly back toward upright, like real growth
+        const up = (-Math.PI / 2 - t.a) * 0.18;
+        const angles = two ? [t.a - spread + up, t.a + spread + up] : [t.a + (Math.random() - 0.5) * 0.5 + up];
+        for (const a of angles) s.tree.push({ id: nextId++, p: t.id, x, y, a, len: Math.max(14, t.len * (0.74 + Math.random() * 0.12)), d: t.d + 1 });
+      }
+      // crowded twigs wither: a tip too close to another tip may die back
+      const tipPts = tips.map((t) => [t, tipOf(t)]);
+      for (const [t, [x, y]] of tipPts) {
+        if (t.d < 5) continue;
+        const near = tipPts.some(([o, [ox, oy]]) => o !== t && Math.hypot(ox - x, oy - y) < 16);
+        if (near && Math.random() < 0.35) t.dead = true;
+      }
+      // an old branch may push out a new bud
+      if (Math.random() < 0.35) {
+        const old = live.filter((n) => n.d >= 1 && n.d <= 4);
+        if (old.length) { const o = old[Math.floor(Math.random() * old.length)]; const k = 0.4 + Math.random() * 0.4; s.tree.push({ id: nextId++, p: o.p, x: o.x + Math.cos(o.a) * o.len * k, y: o.y + Math.sin(o.a) * o.len * k, a: o.a + (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.4), len: o.len * 0.6, d: o.d + 1 }); }
+      }
+    }
+
+    function cut(id) {
+      const kill = [id];
+      for (let i = 0; i < kill.length; i++) for (const n of s.tree) if (n.p === kill[i] && !n.dead) kill.push(n.id);
+      for (const n of s.tree) if (kill.includes(n.id)) n.dead = true;
+      return kill;
+    }
+
+    // foliage coverage vs target mask, as intersection-over-union in a coarse grid
+    function buildMask() {
+      const off = document.createElement('canvas'); off.width = G; off.height = Math.round(CH / CELL);
+      const o = off.getContext('2d'); o.fillStyle = '#000'; o.beginPath();
+      SHAPES[s.shape].poly.forEach(([x, y], i) => (i ? o.lineTo(x / CELL, y / CELL) : o.moveTo(x / CELL, y / CELL))); o.fill();
+      const data = o.getImageData(0, 0, off.width, off.height).data;
+      mask = { w: off.width, h: off.height, v: Array.from({ length: off.width * off.height }, (_, i) => data[i * 4 + 3] > 100) };
+    }
+    function leaves() {
+      const live = alive();
+      return live.filter((n) => n.d >= 2 && !live.some((c) => c.p === n.id && c.d > n.d + 0)).map(tipOf)
+        .concat(live.filter((n) => n.d >= 3).map((n) => [n.x, n.y]));
+    }
+    function match() {
+      if (!mask) buildMask();
+      const cover = new Array(mask.w * mask.h).fill(false);
+      for (const [x, y] of leaves()) {
+        const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const gx = cx + dx, gy = cy + dy; if (gx < 0 || gy < 0 || gx >= mask.w || gy >= mask.h) continue;
+          if (dx * dx + dy * dy <= 1) cover[gy * mask.w + gx] = true;
+        }
+      }
+      let inter = 0, uni = 0;
+      for (let i = 0; i < cover.length; i++) { if (cover[i] && mask.v[i]) inter++; if (cover[i] || mask.v[i]) uni++; }
+      return uni ? Math.round((inter / uni) * 100) : 0;
+    }
+
+    function draw() {
+      g.clearRect(0, 0, CW, CH);
+      // target outline
+      g.setLineDash([10, 8]); g.strokeStyle = 'rgba(90,110,80,.55)'; g.lineWidth = 3; g.beginPath();
+      SHAPES[s.shape].poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.stroke(); g.setLineDash([]);
+      // pot
+      g.fillStyle = '#6d4c3d'; g.beginPath(); g.moveTo(190, 605); g.lineTo(410, 605); g.lineTo(385, 668); g.lineTo(215, 668); g.closePath(); g.fill();
+      g.fillStyle = '#4f362b'; g.fillRect(180, 596, 240, 14);
+      const live = alive();
+      const kids = new Map(); for (const n of live) kids.set(n.p, (kids.get(n.p) || 0) + 1);
+      const weight = new Map();
+      const w = (n) => { if (weight.has(n.id)) return weight.get(n.id); let v = 1; for (const c of live) if (c.p === n.id) v += w(c); weight.set(n.id, v); return v; };
+      for (const n of live) {
+        const [x, y] = tipOf(n);
+        g.strokeStyle = cutThisYear.length && n.dead ? '#bbb' : '#5b4636'; g.lineCap = 'round';
+        g.lineWidth = Math.min(26, 2 + Math.sqrt(w(n)) * 1.6);
+        g.beginPath(); g.moveTo(n.x, n.y); g.lineTo(x, y); g.stroke();
+      }
+      g.fillStyle = 'rgba(70,120,60,.8)';
+      for (const [x, y] of leaves()) { g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); }
+      // stubs of this year's cuts
+      g.fillStyle = '#c99a6b';
+      for (const c of cutThisYear) { const n = s.tree.find((m) => m.id === c[0]); if (n) { g.beginPath(); g.arc(n.x, n.y, 6, 0, 7); g.fill(); } }
+      $('year').textContent = s.year; $('owner').textContent = `${OWNERS[Math.min(2, Math.floor((s.year - 1) / 10))]}の代`;
+      $('match').textContent = `${match()}%`;
+      $('undo').disabled = !cutThisYear.length;
+      $('hint').textContent = `枝をタップすると切れる。今年はあと ${CUTS - cutThisYear.length} 本`;
+    }
+
+    function nearest(px, py) {
+      let best = null, bd = 18;
+      for (const n of alive()) {
+        if (n.d === 0) continue; // the trunk stays
+        const [x2, y2] = tipOf(n);
+        const vx = x2 - n.x, vy = y2 - n.y, t = Math.max(0, Math.min(1, ((px - n.x) * vx + (py - n.y) * vy) / (vx * vx + vy * vy)));
+        const dd = Math.hypot(px - (n.x + vx * t), py - (n.y + vy * t));
+        if (dd < bd) { bd = dd; best = n; }
+      }
+      return best;
+    }
+    cv.addEventListener('click', (e) => {
+      if (!s || cutThisYear.length >= CUTS) { if (s) $('log').textContent = '今年はもう切れない。1 年すすめよう。'; return; }
+      const r = cv.getBoundingClientRect();
+      const n = nearest(((e.clientX - r.left) / r.width) * CW, ((e.clientY - r.top) / r.height) * CH);
+      if (!n) return;
+      cutThisYear.push(cut(n.id)); vibrate(12);
+      $('log').textContent = 'ぱちん、と枝を切った。';
+      draw();
+    });
+    $('undo').addEventListener('click', () => {
+      const ids = cutThisYear.pop(); if (!ids) return;
+      for (const n of s.tree) if (ids.includes(n.id)) n.dead = false;
+      draw();
+    });
+    $('next').addEventListener('click', () => nextYear());
+
+    const LINES = {
+      5: '祖父「枝は、切るより残すほうがむずかしい」', 10: null, 14: '父「おやじの切り方、やっと分かってきた」', 20: null, 24: '「この木、もうすぐ自分より年上になる」', 30: null,
+    };
+    function nextYear() {
+      // drop cut nodes for good, then grow
+      s.tree = s.tree.filter((n) => !n.dead);
+      cutThisYear = [];
+      grow();
+      const m = match();
+      let msg = `${s.year} 年目の春。枝がのびた。`;
+      if (LINES[s.year]) msg = LINES[s.year];
+      if (s.year % 10 === 0) {
+        s.shows.push(m);
+        const rank = m >= 62 ? '金賞' : m >= 50 ? '銀賞' : m >= 38 ? '銅賞' : '入選';
+        msg = `品評会（${OWNERS[s.year / 10 - 1]}の代）: お手本に ${m}% で「${rank}」。${s.year < YEARS ? `盆栽は${OWNERS[s.year / 10]}に引き継がれた。` : ''}`;
+        vibrate([20, 40, 20]);
+      }
+      s.year++;
+      if (s.year > YEARS) { finish(); return; }
+      persist();
+      $('log').textContent = msg;
+      draw();
+    }
+
+    function finish() {
+      localStorage.removeItem(SAVE_KEY);
+      const total = s.shows.reduce((a, b) => a + b, 0);
+      const best = (() => { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch { return {}; } })();
+      const prev = best[s.shape] || 0;
+      if (total > prev) { best[s.shape] = total; localStorage.setItem(BEST_KEY, JSON.stringify(best)); }
+      recordPlay(ID, { mode: 'free', score: total, detail: { shape: s.shape } });
+      const last = s.shows[2];
+      const title = last >= 62 ? '名木になった' : last >= 50 ? 'いい木に育った' : last >= 38 ? 'それなりの木' : '自由に育った木';
+      const medals = s.shows.map((m) => (m >= 62 ? '🥇' : m >= 50 ? '🥈' : m >= 38 ? '🥉' : '🌱')).join('');
+      showResult({
+        title,
+        score: `${SHAPES[s.shape].n} ${s.shows.join(' / ')}%`,
+        sub: `三代の品評会の合計 ${total} 点${total > prev && prev ? '（この形の自己ベスト）' : ''}`,
+        shareText: `Gamuni ${NAME}\n🌳 ${SHAPES[s.shape].n}を三代30年\n品評会 ${medals}（${s.shows.join('/')}%）`,
+        onRetry: showPick,
+      });
+    }
+
+    function start(shape) {
+      s = { shape, year: 1, tree: seedTree(), shows: [] };
+      mask = null; cutThisYear = [];
+      grow(); grow();
+      persist();
+      $('pick').classList.add('hidden'); $('play').classList.remove('hidden');
+      $('log').textContent = `お手本は「${SHAPES[shape].n}」。点線の形に近づけよう。`;
+      draw();
+    }
+    function showPick() {
+      $('pick').classList.remove('hidden'); $('play').classList.add('hidden');
+      const best = (() => { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch { return {}; } })();
+      $('shapes').innerHTML = '';
+      for (const [k, v] of Object.entries(SHAPES)) {
+        const b = document.createElement('button');
+        b.innerHTML = `<b>${v.n}</b><small>${v.d}${best[k] ? ` ・ 最高 ${best[k]} 点` : ''}</small>`;
+        b.addEventListener('click', () => start(k));
+        $('shapes').appendChild(b);
+      }
+    }
+    function boot() {
+      try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { s = null; }
+      if (s) { mask = null; cutThisYear = []; $('pick').classList.add('hidden'); $('play').classList.remove('hidden'); $('log').textContent = `${s.year} 年目。続きから。`; draw(); } else showPick();
+    }
+    window.__game = { get s() { return s; }, match, nearest, cutNode: (id) => { cutThisYear.push(cut(id)); }, nextYear, start, alive, tipOf, get mask() { return mask; }, SHAPES };
+    initShell({ onModeChange: () => boot() });
+    registerSW();
+  </script>
+</body>
+</html>

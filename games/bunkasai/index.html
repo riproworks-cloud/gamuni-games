@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>文化祭まで30日 - Gamuni Games</title>
+  <meta name="description" content="文化祭の実行委員として、クラス12人を係に分ける。得意なこと、疲れ、仲の良し悪し。毎日なにか起こる30日で、出し物を仕上げる。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/bunkasai/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/bunkasai/">
+  <meta property="og:title" content="文化祭まで30日 - Gamuni Games">
+  <meta property="og:description" content="文化祭の実行委員として、クラス12人を係に分ける。得意なこと、疲れ、仲の良し悪し。毎日なにか起こる30日で、出し物を仕上げる。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/bunkasai.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .wrap { width: min(94vw, 400px); display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .info { display: flex; justify-content: space-between; font-size: .85rem; }
+    .pick { display: grid; gap: 6px; }
+    .teams { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .hint { margin: 0; font-size: .78rem; color: var(--c-muted); text-align: left; }
+    .today { border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-surface); padding: 6px 8px; font-size: .84rem; text-align: left; display: grid; gap: 5px; }
+    .today .shop { display: flex; flex-wrap: wrap; gap: 4px; }
+    .today .shop button { font: inherit; font-size: .76rem; min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-text); cursor: pointer; }
+    .today .shop button.on { background: var(--c-long); border-color: var(--c-long); color: var(--c-accent-ink); }
+    .today .shop button:disabled { opacity: .4; cursor: default; }
+    .team { border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-surface); padding: 6px; min-height: 120px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; cursor: pointer; }
+    .team.drop { border-color: var(--c-long); box-shadow: 0 0 0 2px var(--c-long); }
+    .team h3 { margin: 0; font-size: .86rem; line-height: 1.3; flex-basis: 100%; }
+    .team .bar { flex-basis: 100%; height: 8px; border-radius: 4px; background: var(--c-rule); overflow: hidden; }
+    .team .bar i { display: block; height: 100%; background: var(--c-long); }
+    .team .pc { flex-basis: 100%; font-size: .72rem; color: var(--c-muted); }
+    .st { font: inherit; border: 1px solid var(--c-line); border-radius: 6px; background: var(--c-bg); color: var(--c-text); padding: 3px 5px; font-size: .74rem; line-height: 1.3; cursor: pointer; text-align: left; flex: 1 1 calc(50% - 4px); min-width: 0; }
+    .st.sel { border-color: var(--c-long); background: var(--c-long); color: var(--c-accent-ink); }
+    .st .sk { white-space: nowrap; }
+    .st.tired { opacity: .55; }
+    .rel { font-size: .74rem; color: var(--c-muted); line-height: 1.5; }
+    .log { font-size: .84rem; line-height: 1.5; margin: 0; min-height: 2.6em; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="game-page" data-cat="long">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">文化祭まで30日</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage game-stage--scroll">
+      <div class="wrap">
+        <section id="choose" class="pick">
+          <p class="log">クラスの出し物を決める。</p>
+          <button class="btn" data-p="0">👻 お化け屋敷（大道具・飾り・おどかし役）</button>
+          <button class="btn" data-p="1">☕ 喫茶店（調理・飾り・接客）</button>
+          <button class="btn" data-p="2">🎭 劇（音響・背景・役者）</button>
+        </section>
+        <section id="main" class="pick hidden">
+          <div class="info"><span>文化祭まで <b class="num" id="left"></b> 日 ・ <span id="proj"></span></span><span>予算 <b class="num" id="money"></b> 円</span></div>
+          <div class="today" id="today"></div>
+          <p class="hint" id="hint"></p>
+          <div class="teams" id="teams"></div>
+          <div class="rel" id="rel"></div>
+          <p class="log" id="log"></p>
+          <button class="btn btn--primary btn--block" id="next">今日の作業をする</button>
+        </section>
+      </div>
+    </main>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">来年の文化祭</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>文化祭の実行委員です。クラスの 12 人を 3 つの係と「休み」に分けます。名前をタップしてから、係の枠をタップすると移せます。分け方は次の日もそのままです。</p>
+      <p>係の進み方は、その係に合う得意（★の数）の合計で決まります。作業すると元気（♥）が減り、0 になると次の日は来ません。休みに入れると回復します。仲良しが同じ係にいるとはかどり、気まずい二人が一緒だと進みが落ちます。仲の良し悪しは、日がたつと分かってきます。</p>
+      <p>毎朝なにか起こります。出来事を見てから、予算で材料・差し入れ・道具を買うか決めます。残った予算は打ち上げ代になり、2000 円ごとに 1 点、最大 5 点が出来に足されます。30 日後の文化祭で、3 つの係の仕上がりで出し物の出来が決まります。1 日ごとに保存されます。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">学級会を始める</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'bunkasai';
+    const NAME = '文化祭まで30日';
+    const SAVE_KEY = 'gamuni:bunkasai:save';
+    const DAYS = 30;
+    const SKILLS = { craft: '工作', art: '絵', cook: '料理', talk: '人前', music: '音楽' };
+    const PROJECTS = [
+      ['お化け屋敷', '👻', [['大道具', 'craft', 350], ['飾り', 'art', 270], ['おどかし役', 'talk', 225]]],
+      ['喫茶店', '☕', [['調理', 'cook', 320], ['飾り', 'art', 240], ['接客', 'talk', 270]]],
+      ['劇', '🎭', [['音響', 'music', 240], ['背景', 'art', 290], ['役者', 'talk', 335]]],
+    ];
+    const NAMES = ['あかり', 'ゆうき', 'そうた', 'みお', 'けんじ', 'さくら', 'りく', 'なな', 'こうへい', 'ひなた', 'まこと', 'ゆい'];
+    const $ = (id) => document.getElementById(id);
+    const R = Math.random, pick = (a) => a[Math.floor(R() * a.length)];
+    let s, selId = null;
+    const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+
+    function makeClass() {
+      const keys = Object.keys(SKILLS);
+      const kids = NAMES.map((name, i) => { const sk = {}; keys.forEach((k) => (sk[k] = 0)); const a = pick(keys); sk[a] = 2 + Math.floor(R() * 2); const b = pick(keys.filter((k) => k !== a)); sk[b] = 1 + Math.floor(R() * 2); return { id: i, name, sk, hp: 4, team: 3, absent: false }; });
+      const rel = [];
+      const pairs = new Set();
+      while (rel.length < 9) { const a = Math.floor(R() * 12), b = Math.floor(R() * 12); if (a === b || pairs.has(`${Math.min(a, b)}-${Math.max(a, b)}`)) continue; pairs.add(`${Math.min(a, b)}-${Math.max(a, b)}`); rel.push({ a, b, good: rel.length < 5, known: rel.length < 2 || (rel.length >= 5 && rel.length < 6) }); }
+      return { kids, rel };
+    }
+    const proj = () => PROJECTS[s.p];
+
+    function teamPower(t, dry = false) {
+      const [, skill] = proj()[2][t];
+      const members = s.kids.filter((k) => k.team === t && !k.absent);
+      let p = members.reduce((a, k) => a + (k.sk[skill] * 2 + 0.3) * (k.hp <= 1 ? 0.4 : k.hp === 2 ? 0.8 : 1), 0);
+      for (const r of s.rel) { const ia = members.some((k) => k.id === r.a), ib = members.some((k) => k.id === r.b); if (ia && ib) p *= r.good ? 1.25 : 0.65; }
+      if (!dry && s.today === `slow${t}`) p *= 0.5;
+      if (members.length > 5) p *= 0.85; // too many cooks
+      return p;
+    }
+
+    function draw() {
+      const [pname, icon, teams] = proj();
+      $('left').textContent = DAYS - s.day + 1; $('proj').textContent = `${icon} ${pname}`; $('money').textContent = s.money - spent();
+      const left = s.money - spent();
+      $('today').innerHTML = `<div><b>きょうの朝:</b> ${s.evText || '特に何もない一日。'}</div><div class="shop">${SHOP.filter(([k]) => k !== 'mat' || s.today.startsWith('slow')).map(([k, n, c]) => `<button data-buy="${k}" class="${s.buy[k] ? 'on' : ''}"${!s.buy[k] && left < c ? ' disabled' : ''}>${n} ${c}円</button>`).join('')}</div>`;
+      const cols = [...teams.map(([n, skill, need], t) => ({ t, title: `${n}（${SKILLS[skill]}）`, pct: Math.round((s.prog[t] / need) * 100), est: Math.round((teamPower(t, true) / need) * 100) })), { t: 3, title: '休み' }];
+      $('teams').innerHTML = cols.map((c) => `<div class="team${selId != null ? ' drop' : ''}" data-t="${c.t}"><h3>${c.title}</h3>${c.t < 3 ? `<div class="bar"><i style="width:${Math.min(100, c.pct)}%"></i></div><span class="pc">${c.pct}%（1日 +${c.est}%）</span>` : '<span class="pc">♥ が回復する</span>'}${s.kids.filter((k) => k.team === c.t).map((k) => `<button class="st${selId === k.id ? ' sel' : ''}${k.hp <= 1 ? ' tired' : ''}" data-k="${k.id}">${k.name}${k.absent ? '（欠）' : ''}<br>${'♥'.repeat(k.hp)}<br>${Object.entries(k.sk).filter(([, v]) => v).map(([sk, v]) => `<span class="sk">${SKILLS[sk]}${'★'.repeat(v)}</span>`).join(' ')}</button>`).join('')}</div>`).join('');
+      $('hint').textContent = selId != null ? `${s.kids[selId].name}を移す先の係をタップ` : '名前をタップしてから係をタップすると、係を入れかえられる。';
+      const known = s.rel.filter((r) => r.known);
+      $('rel').textContent = known.length ? known.map((r) => `${s.kids[r.a].name}と${s.kids[r.b].name}は${r.good ? '仲良し' : '気まずい'}`).join('、') : '仲の良し悪しは、まだよく分からない。';
+    }
+    $('teams').addEventListener('click', (e) => {
+      const st = e.target.closest('.st');
+      if (st && (selId == null || +st.dataset.k !== selId)) { selId = +st.dataset.k; vibrate(5); draw(); return; }
+      const col = e.target.closest('.team');
+      if (col && selId != null) { s.kids[selId].team = +col.dataset.t; selId = null; vibrate(8); persist(); draw(); return; }
+      if (st) { selId = null; draw(); }
+    });
+
+    const EVENTS = [
+      (t) => ({ id: `slow${t}`, text: `${proj()[2][t][0]}の材料が足りない。買い足さないと、今日は進みが半分。` }),
+      () => ({ id: 'snack', text: '先生が差し入れを持ってきた。みんな ♥ +1。' }),
+      () => ({ id: 'club', text: '部活の大会が近くて、何人か来られない日。' }),
+      () => ({ id: 'reveal', text: '' }),
+      () => ({ id: 'none', text: '' }),
+      () => ({ id: 'none', text: '' }),
+    ];
+
+    // optional purchases for today: [key, label, cost]
+    const SHOP = [['mat', '材料を買い足す', 1000], ['snack', '差し入れを買う（全員 ♥+1）', 1500], ['tools', 'いい道具を借りる（今日の進み ×1.5）', 2000]];
+    const spent = () => SHOP.reduce((a, [k, , c]) => a + (s.buy?.[k] ? c : 0), 0);
+    // the day's event happens in the morning, so the player can react before working
+    function morning() {
+      const ev = pick(EVENTS)(Math.floor(R() * 3));
+      s.today = ev.id; s.evText = ev.text; s.buy = { mat: false, snack: false, tools: false };
+      if (ev.id === 'club') { const busy = [...s.kids].filter((k) => !k.absent).sort(() => R() - 0.5).slice(0, 3); busy.forEach((k) => (k.absent = true)); s.evText += `（${busy.map((k) => k.name).join('・')}）`; }
+      if (ev.id === 'reveal') { const r = s.rel.find((x) => !x.known); if (r) { r.known = true; s.evText = r.good ? `${s.kids[r.a].name}と${s.kids[r.b].name}が一緒に帰っていくのを見た。仲良しらしい。` : `${s.kids[r.a].name}と${s.kids[r.b].name}が口をきいていない。気まずいらしい。`; } }
+    }
+    $('today').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
+      s.buy[b.dataset.buy] = !s.buy[b.dataset.buy]; vibrate(5); persist(); draw();
+    });
+
+    $('next').addEventListener('click', () => {
+      let msg = '';
+      s.money -= spent();
+      if (s.buy.mat && s.today.startsWith('slow')) { s.today = 'none'; msg += '材料を買い足した。'; }
+      if (s.buy.snack) { for (const k of s.kids) if (!k.absent) k.hp = Math.min(4, k.hp + 1); msg += '差し入れでひと息ついた。'; }
+      if (s.buy.tools) msg += 'いい道具ははかどる。';
+      // a pair working together reveals their relation
+      for (const r of s.rel) if (!r.known && s.kids[r.a].team === s.kids[r.b].team && s.kids[r.a].team < 3 && R() < 0.4) { r.known = true; msg += ` ${s.kids[r.a].name}と${s.kids[r.b].name}は${r.good ? '息が合う' : 'ぶつかってばかり'}。`; }
+      const gains = [0, 1, 2].map((t) => teamPower(t) * (s.buy.tools ? 1.5 : 1));
+      gains.forEach((g, t) => (s.prog[t] += g));
+      for (const k of s.kids) {
+        if (k.absent) { k.absent = false; continue; }
+        if (k.team === 3) k.hp = Math.min(4, k.hp + 2); else k.hp = Math.max(0, k.hp - 1);
+        if (s.today === 'snack') k.hp = Math.min(4, k.hp + 1);
+        if (k.hp === 0) { k.absent = true; k.hp = 1; msg += ` ${k.name}が熱を出して、明日は休む。`; }
+      }
+      s.day++;
+      if (s.day > DAYS) { finish(); return; }
+      morning();
+      persist();
+      $('log').textContent = `${msg} 今日の進み: ${proj()[2].map(([n], t) => `${n} +${Math.round((gains[t] / proj()[2][t][2]) * 100)}%`).join('、')}`;
+      vibrate(10); draw();
+    });
+
+    function finish() {
+      localStorage.removeItem(SAVE_KEY);
+      const pcts = proj()[2].map(([, , need], t) => Math.min(120, Math.round((s.prog[t] / need) * 100)));
+      const low = Math.min(...pcts), avg = Math.round(pcts.reduce((a, b) => a + b, 0) / 3);
+      const q = Math.round(low * 0.6 + avg * 0.4);
+      const bonus = Math.min(5, Math.floor(s.money / 2000)), total = q + bonus;
+      const visitors = Math.round(total * 6);
+      const title = total >= 95 ? '文化祭の最優秀賞' : total >= 80 ? 'いちばん並んだクラス' : total >= 60 ? 'ちゃんとできた出し物' : '当日まで準備していた';
+      recordPlay(ID, { mode: 'free', score: total });
+      showResult({ title, score: `出来 ${total} 点 ・ 来場 ${visitors} 人`, sub: `${proj()[0]}の仕上がり: ${proj()[2].map(([n], t) => `${n} ${pcts[t]}%`).join('、')}。いちばん遅れた係ほど出来に響く。残った予算 ${s.money} 円は打ち上げ代に（+${bonus} 点）。`, shareText: `Gamuni ${NAME}\n${proj()[1]} ${title}（出来${total}点）`, onRetry: () => { s = null; localStorage.removeItem(SAVE_KEY); showChoose(); } });
+    }
+    function start(p) {
+      const { kids, rel } = makeClass();
+      s = { p, day: 1, money: 10000, prog: [0, 0, 0], kids, rel, today: 'none' };
+      morning();
+      persist(); showMain();
+      $('log').textContent = `${PROJECTS[p][0]}に決まった。まずは係を決めよう（全員「休み」に入っている）。`;
+    }
+    function showChoose() { $('choose').classList.remove('hidden'); $('main').classList.add('hidden'); }
+    function showMain() { $('choose').classList.add('hidden'); $('main').classList.remove('hidden'); draw(); }
+    $('choose').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) start(+b.dataset.p); });
+    function boot() {
+      try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { s = null; }
+      if (s && !s.buy) { s.buy = { mat: false, snack: false, tools: false }; s.evText = ''; }
+      if (!s) showChoose(); else { showMain(); $('log').textContent = `文化祭まであと ${DAYS - s.day + 1} 日。続きから。`; }
+    }
+    window.__game = { get s() { return s; }, start, teamPower, PROJECTS, SKILLS, SHOP, next: () => $('next').click(), draw };
+    initShell({ onModeChange: () => boot() });
+    registerSW();
+  </script>
+</body>
+</html>

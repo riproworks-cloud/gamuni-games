@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>しましま捜査線 - Gamuni Games</title>
+  <meta name="description" content="見本と同じしま模様（ガボールパッチ）を探す、毎日2分の目のトレーニングゲーム。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/gabor/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/gabor/">
+  <meta property="og:title" content="しましま捜査線 - Gamuni Games">
+  <meta property="og:description" content="見本と同じしま模様（ガボールパッチ）を探す、目のトレーニング。進むほど模様が薄くなる。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/gabor.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    :root { --patch-bg: rgb(128, 128, 128); }
+    .hud { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 400px; margin-bottom: 10px; }
+    .hud div { text-align: center; flex: 1; }
+    .hud small { display: block; color: var(--c-muted); font-size: .75rem; }
+    .hud b { font-size: 1.3rem; }
+    .sample {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+      padding: 8px 14px 8px 8px; border-radius: var(--radius); background: var(--c-accent-soft);
+    }
+    .sample canvas { width: 72px; height: 72px; border-radius: var(--radius-s); background: var(--patch-bg); display: block; }
+    .sample p { margin: 0; font-size: .9rem; }
+    .board {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      width: min(100%, 380px, calc(100dvh - 350px)); touch-action: none;   /* shrinks on short screens so the HUD stays visible */
+    }
+    @media (max-height: 620px) { .board { width: min(100%, 380px, calc(100dvh - 310px)); } }
+    .patch {
+      position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--radius-s);
+      background: var(--patch-bg); cursor: pointer; overflow: hidden;
+    }
+    .patch canvas { width: 100%; height: 100%; display: block; }
+    .patch.is-found::after {
+      content: '✓'; position: absolute; inset: 0; display: grid; place-items: center;
+      background: color-mix(in srgb, var(--c-accent) 70%, transparent); color: var(--c-accent-ink); font-size: 1.8rem; font-weight: 800;
+    }
+    .patch.is-miss { animation: miss .25s; }
+    @keyframes miss { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+    .start { text-align: center; }
+    .start p { margin: 0 0 16px; }
+  </style>
+</head>
+<body class="game-page" data-cat="care">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">しましま捜査線</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="hud" id="hud" hidden>
+        <div><small>問題</small><b class="num" id="round">1/10</b></div>
+        <div><small>タイム</small><b class="num" id="time">0.0</b></div>
+        <div><small>ミス</small><b class="num" id="miss">0</b></div>
+      </div>
+      <div class="sample" id="sample" hidden>
+        <canvas id="sample-canvas" width="144" height="144" aria-label="見本の模様"></canvas>
+        <p>この模様と<b>同じもの</b>を<br>すべてタップ（残り <b class="num" id="left">0</b>）</p>
+      </div>
+      <div class="board" id="board"></div>
+      <div class="start" id="start">
+        <p>見本と同じしま模様を探す 10 問。<br>進むほど模様が薄くなります。</p>
+        <button class="btn btn--primary" id="start-btn">はじめる</button>
+      </div>
+    </main>
+    <p class="game-hint" id="hint"></p>
+    <p class="disclaimer">気分転換のためのゲームです。医療効果を保証するものではありません。</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>上の見本と同じ向き・同じ細かさのしま模様を、下の 16 個の中からすべてタップしてください。全部見つけると次の問題に進みます。</p>
+      <p>違う模様を押すとミスになります。10 問のタイムとミスの数が記録です。その日の 1 回目でスタンプが付きます。</p>
+      <h3>ガボールパッチとは</h3>
+      <p>しま模様の端をぼかした図形で、ものの見え方を調べる研究で使われてきました。じっと見比べて違いを探すことが、目と頭の体操になります。</p>
+      <h3>コツ</h3>
+      <p>画面から 30〜40cm ほど離し、明るい場所で遊びましょう。まず「しまの向き」で候補を絞り、次に「しまの細かさ」を見比べると速く見つかります。</p>
+      <p class="note">目に痛みや不調があるときは遊ばず、眼科医に相談してください。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">とじる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, getDaily, dailyRng, shuffle, shareHeader, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'gabor';
+    const NAME = 'しましま捜査線';
+    const ROUNDS = 10;
+    const CELLS = 16;
+    const ANGLES = [0, 30, 60, 90, 120, 150];  // degrees
+    const FREQS = [3, 5];                       // stripes per patch
+    const PENALTY = 0;                          // misses are shown separately
+
+    const $ = (id) => document.getElementById(id);
+    const $board = $('board'), $hint = $('hint');
+
+    let rand = Math.random;
+    let round = 0, misses = 0, left = 0, startAt = 0, raf = 0, playing = false;
+
+    // ---------- rendering ----------
+    function drawGabor(canvas, { angle, freq, contrast, phase }) {
+      const size = canvas.width;
+      const ctx = canvas.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      const th = (angle * Math.PI) / 180;
+      const c = Math.cos(th), s = Math.sin(th);
+      const sigma = size / 6;
+      const k = (2 * Math.PI * freq) / size;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const dx = x - size / 2, dy = y - size / 2;
+          const xr = dx * c + dy * s;
+          const env = Math.exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
+          const v = 128 + 127 * contrast * env * Math.cos(k * xr + phase);
+          const i = (y * size + x) * 4;
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+          img.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+    function makeCanvas(px) {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = Math.round(px * Math.min(2, devicePixelRatio || 1));
+      return cv;
+    }
+
+    // ---------- game ----------
+    const contrastFor = (r) => 1 - (r / (ROUNDS - 1)) * 0.75; // 1.0 -> 0.25
+
+    function newRound() {
+      const types = [];
+      for (const a of ANGLES) for (const f of FREQS) types.push({ angle: a, freq: f });
+      const target = types[Math.floor(rand() * types.length)];
+      const count = 2 + Math.floor(rand() * 3); // 2-4 matches
+      // Later rounds use closer distractors (same freq or neighbouring angle).
+      const others = types.filter((t) => t !== target);
+      const near = others.filter((t) => t.freq === target.freq || Math.abs(t.angle - target.angle) === 30);
+      const pool = round >= 5 ? near.concat(others) : others;
+      const list = [];
+      for (let i = 0; i < count; i++) list.push({ ...target, match: true });
+      while (list.length < CELLS) list.push({ ...pool[Math.floor(rand() * pool.length)], match: false });
+      const contrast = contrastFor(round);
+      const cells = shuffle(list, rand);
+
+      drawGabor($('sample-canvas'), { ...target, contrast: Math.max(contrast, 0.6), phase: 0 });
+      const px = Math.min(380, $board.clientWidth || 380) / 4;
+      $board.replaceChildren(...cells.map((t) => {
+        const b = document.createElement('button');
+        b.className = 'patch';
+        b.dataset.match = t.match ? '1' : '';
+        b.setAttribute('aria-label', 'しま模様');
+        const cv = makeCanvas(px);
+        drawGabor(cv, { ...t, contrast, phase: rand() * Math.PI * 2 });
+        b.append(cv);
+        return b;
+      }));
+      left = count;
+      $('left').textContent = left;
+      $('round').textContent = `${round + 1}/${ROUNDS}`;
+    }
+
+    function tick(now) {
+      $('time').textContent = ((now - startAt) / 1000).toFixed(1);
+      raf = requestAnimationFrame(tick);
+    }
+
+    function start() {
+      rand = Math.random;
+      round = 0; misses = 0; playing = true;
+      $('miss').textContent = '0';
+      $('start').hidden = true;
+      $('hud').hidden = false;
+      $('sample').hidden = false;
+      $hint.textContent = '';
+      newRound();
+      startAt = performance.now();
+      raf = requestAnimationFrame(tick);
+    }
+
+    $board.addEventListener('pointerdown', (e) => {
+      const p = e.target.closest('.patch');
+      if (!p || !playing || p.classList.contains('is-found')) return;
+      e.preventDefault();
+      if (p.dataset.match) {
+        vibrate(8);
+        p.classList.add('is-found');
+        left--;
+        $('left').textContent = left;
+        if (left === 0) {
+          round++;
+          if (round >= ROUNDS) finish(performance.now() - startAt);
+          else setTimeout(newRound, 250);
+        }
+      } else {
+        vibrate([30, 30, 30]);
+        misses++;
+        $('miss').textContent = misses;
+        p.classList.remove('is-miss'); void p.offsetWidth; p.classList.add('is-miss');
+      }
+    });
+
+    function finish(ms) {
+      cancelAnimationFrame(raf);
+      playing = false;
+      const total = Math.round(ms + misses * PENALTY);
+      const firstToday = !getDaily(ID);
+      const rec = recordPlay(ID, { mode: 'daily', score: total, lowerIsBetter: true, detail: { misses } });
+      const sec = (total / 1000).toFixed(1);
+      const eyes = misses === 0 ? '🌟' : misses <= 3 ? '🟢' : '🟡';
+      showResult({
+        title: firstToday ? '今日のケア完了' : 'おつかれさまでした',
+        score: `${sec} 秒`,
+        sub: `ミス ${misses} 回` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${(rec.best / 1000).toFixed(1)} 秒`),
+        shareText: `${shareHeader(NAME)}\n👁️ ${ROUNDS}問 ⏱${sec}s ${eyes}ミス${misses}`,
+        retryLabel: 'もう一回',
+        onRetry: reset,
+      });
+    }
+
+    function reset() {
+      cancelAnimationFrame(raf);
+      playing = false;
+      $board.replaceChildren();
+      $('start').hidden = false;
+      $('hud').hidden = true;
+      $('sample').hidden = true;
+      const d = getDaily(ID);
+      $hint.textContent = d
+        ? `今日の記録: ${(d.score / 1000).toFixed(1)} 秒・スタンプ済み。何回やっても大丈夫です。`
+        : 'その日の 1 回目でスタンプが付きます';
+    }
+
+    $('start-btn').addEventListener('click', start);
+    initShell({ onModeChange: reset });
+    registerSW();
+  </script>
+</body>
+</html>

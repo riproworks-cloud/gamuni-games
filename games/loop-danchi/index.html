@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>この廊下、さっきも通った - Gamuni Games</title>
+  <meta name="description" content="夜の団地を見回る。廊下のいつもと違う所をタップして直しながら、9階から1階へ降りる3Dゲーム。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/loop-danchi/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/loop-danchi/">
+  <meta property="og:title" content="この廊下、さっきも通った - Gamuni Games">
+  <meta property="og:description" content="夜の団地の見回り係。廊下のおかしな所をタップして直しながら、9階から1階まで降りる。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/loop-danchi.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .game-stage { padding: 0; }
+    .view { position: relative; width: 100%; flex: 1; min-height: 0; background: #07090d; overflow: hidden; }
+    .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .view::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 52%, rgba(0,0,0,0) 35%, rgba(0,0,0,.55) 100%); }
+    .floor-tag {
+      position: absolute; z-index: 1; top: 10px; left: 12px; padding: 4px 10px; border-radius: 6px;
+      background: rgba(0,0,0,.55); color: #e8e4d8; font-weight: 800; font-size: 1.1rem; letter-spacing: .05em;
+    }
+    .msg {
+      position: absolute; z-index: 2; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+      color: #e8e4d8; font-size: 1.05rem; line-height: 1.7; padding: 24px;
+      background: #000; opacity: 0; pointer-events: none; transition: opacity .45s;
+    }
+    .msg.is-on { opacity: 1; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; padding: 10px 16px 4px; }
+    .battery { display: flex; align-items: center; justify-content: center; letter-spacing: 1px; padding: 0 4px; white-space: nowrap; cursor: default; }
+    .view canvas { cursor: crosshair; touch-action: none; }
+    .controls .btn { min-height: 56px; font-size: 1.05rem; font-weight: 700; touch-action: manipulation; }
+    .steps { display: flex; gap: 6px; justify-content: center; padding: 6px 0 0; }
+    .steps i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-line); }
+    .steps i.is-on { background: var(--c-accent); }
+  </style>
+</head>
+<body class="game-page" data-cat="long">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">この廊下、さっきも通った</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="view" id="view">
+        <canvas id="cv"></canvas>
+        <div class="floor-tag num" id="floorTag">9階</div>
+        <div class="msg" id="msg"></div>
+      </div>
+      <div class="steps" id="steps" aria-hidden="true"></div>
+      <div class="controls">
+        <div class="btn battery num" id="back" aria-label="懐中電灯の電池"></div>
+        <button class="btn btn--primary" id="fwd">進む</button>
+      </div>
+    </main>
+    <p class="game-hint" id="hint"></p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>夜の団地の 9 階から、1 階の出口まで降りてください。廊下はいつも同じ形をしています。</p>
+      <p>あなたは夜の見回り係です。廊下を歩きながら、<b>いつもと違う所（異変）</b>を見つけたら、その場所をタップして直します。直すと元に戻ります。</p>
+      <p>突き当たりまで歩いたら階段で下の階へ。異変を直さずに降りると、異変がついてきて <b>1 つ上の階</b>に戻されます。何もない所をタップすると、懐中電灯の電池が 1 つ減ります。電池が切れたら見回りは終わりです。</p>
+      <p>最初の廊下には異変がありません。表札、電灯、扉、外の景色をよく覚えておきましょう。</p>
+      <p>キーボードは ↑ で進む。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script type="module">
+    import { initShell, showResult, recordPlay, getDaily, dailyRng, shareHeader, shuffle, vibrate, toast, registerSW } from '../../assets/js/core.js';
+    import { createStage, mat, box, canvasTex, grain, concreteTex } from '../../assets/js/baka3d.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'loop-danchi';
+    const NAME = 'この廊下、さっきも通った';
+    const TOP = 9;            // start floor; reaching 1 clears (8 correct in a row)
+    const STEPS = [0, 2.5, 5, 7.5, 10];
+    const LEN = 16, H = 2.5, EYE = 1.55, NEAR = 0.25;
+    const DOORS = [2.5, 5.5, 8.5, 11.5];
+    const LIGHTS = [1.5, 4.5, 7.5, 10.5, 13.5];
+    const NAMES = ['佐藤', '高橋', '田中', '渡辺'];
+    const ALT_NAMES = ['加藤', '高梨', '田口', '渡部'];
+    const ANOMALIES = [
+      'name', 'noplate', 'red-door', 'knob', 'extra-door', 'light-off', 'lights-chase',
+      'door-open', 'figure', 'eye', 'umbrella-2', 'no-ext', 'sign-flip', 'sky-red',
+      'footprints', 'number-dup', 'plant-moved', 'windows-off',
+    ];
+
+    const $cv = document.getElementById('cv');
+    const $view = document.getElementById('view');
+    const $floorTag = document.getElementById('floorTag');
+    const $msg = document.getElementById('msg');
+    const $fwd = document.getElementById('fwd');
+    const $back = document.getElementById('back');
+    const $hint = document.getElementById('hint');
+    const $steps = document.getElementById('steps');
+    $steps.innerHTML = STEPS.map(() => '<i></i>').join('');
+
+    // ---------- run state ----------
+    let mode = 'daily';
+    let rand = Math.random;
+    let bag = [];
+    let floor = TOP, loops = 0, misses = 0, log = [], startAt = 0, battery = 6, fixed = 0;
+    const BATTERY = 6;
+    let scene = null;          // { anomaly, param, t0, forceNormal }
+    let step = 0, busy = false, running = false;
+    const cam = { z: 0, from: 0, to: 0, t0: 0, dur: 1 };
+
+    function nextAnomaly() {
+      if (!bag.length) bag = shuffle(ANOMALIES.slice(), rand);
+      return bag.pop();
+    }
+
+    function newScene(forceNormal) {
+      const has = !forceNormal && rand() < 0.6;
+      scene = { anomaly: has ? nextAnomaly() : null, param: Math.floor(rand() * 4), t0: performance.now() };
+      if (scene.anomaly === 'light-off') scene.param = 1 + Math.floor(rand() * 3);
+      step = 0; cam.z = cam.from = cam.to = 0;
+      $floorTag.textContent = `${floor}階`;
+      updateButtons();
+    }
+
+    function startRun() {
+      rand = mode === 'daily' ? dailyRng(ID) : Math.random;
+      bag = []; floor = TOP; loops = 0; misses = 0; log = []; startAt = performance.now(); battery = BATTERY; fixed = 0;
+      running = true;
+      newScene(true);
+      const done = mode === 'daily' ? getDaily(ID) : null;
+      $hint.textContent = done
+        ? `今日の団地は ${done.score} 周で脱出済み。もう一度歩けますが、記録は最初の 1 回だけです。`
+        : '最初の廊下は、いつもの廊下です。よく覚えて。';
+    }
+
+    function updateButtons() {
+      [...$steps.children].forEach((el, i) => el.classList.toggle('is-on', i <= step));
+      $fwd.textContent = step < STEPS.length - 1 ? '進む' : '階段を降りる';
+      $fwd.disabled = busy || !running;
+      $back.textContent = '🔦' + '●'.repeat(battery) + '○'.repeat(BATTERY - battery);
+    }
+
+    function walk() {
+      if (busy || !running) return;
+      if (step < STEPS.length - 1) {
+        step++;
+        cam.from = cam.z; cam.to = STEPS[step]; cam.t0 = performance.now(); cam.dur = 520;
+        vibrate(8);
+        updateButtons();
+      } else {
+        answer(false);
+      }
+    }
+
+    // Going down the stairs: an unfixed anomaly follows you and sends you one floor up.
+    function answer() {
+      if (busy || !running) return;
+      const missed = scene.anomaly !== null;
+      loops++;
+      log.push(missed ? '👣' : '⬇️');
+      busy = true; updateButtons();
+      let text;
+      if (!missed) {
+        floor--;
+        text = floor === 1 ? '冷たい夜風。<br>1 階の出口だ。見回り完了。' : `${floor} 階へ降りた。`;
+      } else {
+        misses++;
+        floor = Math.min(TOP, floor + 1);
+        vibrate([30, 60, 30]);
+        text = `……何かがついてきた。<br>${floor} 階に戻された。`;
+      }
+      fade(text, () => {
+        if (floor === 1) return finish();
+        newScene(missed);
+        $hint.textContent = missed ? '見逃した異変は、どこにあったのだろう。' : '';
+      });
+    }
+
+    // Where each anomaly can be tapped: [gameX, y, z, radius] points, or a test on the hit.
+    function hotspots(a, p) {
+      const door = (i) => [[-1, 1.2, DOORS[i], 0.75], [-1, 1.5, DOORS[i] - 0.68, 0.45], [-1, 2.21, DOORS[i], 0.4]];
+      switch (a) {
+        case 'name': case 'noplate': case 'red-door': case 'knob': case 'eye': case 'number-dup': return door(p);
+        case 'door-open': return door(3);
+        case 'extra-door': return [[-1, 1.2, 14, 0.9]];
+        case 'light-off': return [[0, H, LIGHTS[p], 0.9]];
+        case 'lights-chase': return LIGHTS.map((L) => [0, H, L, 1.0]);
+        case 'figure': return [[0.35, 0.9, 15.3, 0.85]];
+        case 'umbrella-2': return [[-0.91, 0.45, 4.6, 0.45]];
+        case 'no-ext': return [[-0.97, 0.7, 6.78, 0.6]];
+        case 'sign-flip': return [[0, 1.1, LEN, 0.8]];
+        case 'plant-moved': return [[0.71, 0.4, 12.3, 0.6], [-0.835, 0.4, 12.3, 0.5]];
+        case 'footprints': return (h) => h && h.y < 0.05 && Math.abs(h.gx) < 0.7 && h.z > 0.8 && h.z < 9;
+        case 'sky-red': case 'windows-off': return (h) => !h || h.outside;
+        default: return [];
+      }
+    }
+    let ray = null, ndc = null;
+    function tapAt(cx, cy) {
+      if (busy || !running) return;
+      if (!ray) { ray = new T.Raycaster(); ndc = new T.Vector2(); }
+      if (builtFor !== scene) buildProps();
+      world.updateMatrixWorld();
+      const r = $cv.getBoundingClientRect();
+      ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObjects([hall, props, street].filter(Boolean), true).find((x) => x.object.visible);
+      const h = hit ? { gx: -hit.point.x, y: hit.point.y, z: hit.point.z, outside: -hit.point.x > 1.05 || street.children.includes(hit.object) } : null;
+      const a = scene.anomaly;
+      const hs = a ? hotspots(a, scene.param) : [];
+      const ok = a && (typeof hs === 'function' ? hs(h) : h && hs.some(([x, y, z, rad]) => Math.hypot(h.gx - x, h.y - y, h.z - z) < rad));
+      if (ok) {
+        fixed++;
+        scene = { anomaly: null, param: 0, t0: performance.now() };
+        builtFor = null;
+        vibrate(20); toast('異変を直した');
+        $hint.textContent = '直した。先へ進もう。';
+      } else {
+        battery--;
+        vibrate([10, 30, 10]);
+        $hint.textContent = battery > 0 ? 'そこには何もなかった。電池が減った。' : '';
+        if (battery <= 0) { running = false; updateButtons(); fade('懐中電灯が消えた。<br>見回りはここまで。', () => finish(true)); return; }
+      }
+      updateButtons();
+    }
+
+    function fade(html, then) {
+      $msg.innerHTML = html;
+      $msg.classList.add('is-on');
+      setTimeout(() => {
+        then();
+        setTimeout(() => { $msg.classList.remove('is-on'); busy = false; updateButtons(); }, 900);
+      }, 1100);
+    }
+
+    function fmtTime(ms) {
+      const s = Math.round(ms / 1000);
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function finish(dark = false) {
+      running = false;
+      if (dark) {
+        showResult({
+          title: '電池が切れた',
+          score: `${floor} 階で終了`,
+          sub: `直した異変 ${fixed} 個 ・ 見逃し ${misses} 回`,
+          shareText: `${shareHeader(NAME)}\n🔦 ${floor}階で電池切れ（直した異変${fixed}）\n${log.slice(-24).join('')}`,
+          onRetry: () => startRun(),
+        });
+        return;
+      }
+      const time = performance.now() - startAt;
+      const rec = recordPlay(ID, { mode, score: loops, lowerIsBetter: true, detail: { misses, time: Math.round(time) } });
+      const trail = log.slice(-24).join('');
+      const shareText = `${shareHeader(NAME)}\n🔦 ${loops}周で見回り完了（直した異変${fixed}・見逃し${misses}・電池${battery}/${BATTERY}）\n${trail}`;
+      showResult({
+        title: '見回り完了',
+        score: `${loops} 周`,
+        sub: `直した異変 ${fixed} ・ 見逃し ${misses} ・ 電池 ${battery}/${BATTERY} ・ ${fmtTime(time)}` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best} 周`),
+        shareText,
+        retryLabel: mode === 'daily' ? 'フリーで歩く' : 'もう一回',
+        onRetry: () => (mode === 'daily' ? shell.setMode('free') : startRun()),
+      });
+    }
+
+    // ---------- rendering (three.js) ----------
+    // The game keeps its own coordinates: x from -1 (door wall, left) to 1 (open side, right), z forward.
+    // three.js looks down +z with +x on the left, so every x goes through X() when placed.
+    const T = window.THREE;
+    const X = (x) => -x;
+    const stage3 = createStage($cv, { bg: 0x07090d, fog: [5, 20], fov: 64, shadowSize: 10 });
+    const { scene: world, camera, sun, hemi } = stage3;
+    world.environment = null;
+    sun.color.set(0x8fa6d8); sun.intensity = 0.28; sun.position.set(-10, 12, 4); sun.target.position.set(0, 0, 8);
+    hemi.color.set(0x5a6680); hemi.groundColor.set(0x1a1a1a); hemi.intensity = 0.22;
+    let camY = EYE, now = 0;
+
+    function label(text, w, h, { color = '#222', bg = null, font = 700, flip = false } = {}) {
+      const px = 256, ph = Math.max(32, Math.round((px * h) / w));
+      const tex = canvasTex(px, ph, (g, cw, ch) => {
+        if (bg) { g.fillStyle = bg; g.fillRect(0, 0, cw, ch); }
+        g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = `${font} ${ch * 0.7}px system-ui, sans-serif`;
+        if (flip) { g.translate(cw / 2, ch / 2); g.scale(1, -1); g.fillText(text, 0, 2); } else g.fillText(text, cw / 2, ch / 2 + 2);
+      });
+      const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: tex, transparent: !bg, roughness: 0.8 }));
+      return m;
+    }
+    /** Put a flat thing on the door wall (game x = -1), facing the corridor. */
+    function onWall(mesh, y, z, off = 0.005) { mesh.position.set(X(-1 + off), y, z); mesh.rotation.y = -Math.PI / 2; return mesh; }
+
+    // ---------- static hall ----------
+    const M = {
+      floor: mat(0xffffff, 0.85, 0, { map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#4b4f4b'; g.fillRect(0, 0, w, h); grain(g, w, h, 26, 0.04); }, { repeat: [2, 9] }) }),
+      wall: mat(0xffffff, 0.92, 0, { map: concreteTex([5, 1], '#b2aea0') }),
+      ceil: mat(0x9a9a92, 0.95),
+      rail: mat(0xffffff, 0.9, 0, { map: concreteTex([5, 1], '#969489') }),
+      col: mat(0x8c8a82, 0.9),
+      door: mat(0x5c6c68, 0.45, 0.45), doorRed: mat(0x7a2220, 0.45, 0.4), frame: mat(0x3c3e3c, 0.5, 0.5),
+      knob: mat(0xc8c4aa, 0.3, 0.9), plate: mat(0xe8e4d8, 0.6), black: new T.MeshBasicMaterial({ color: 0x020203 }),
+      lampOn: new T.MeshStandardMaterial({ color: 0xf4f1e2, emissive: 0xfff6dc, emissiveIntensity: 1.2 }),
+      lampOff: mat(0x3c3c3a, 0.6),
+    };
+    const hall = new T.Group(); world.add(hall);
+    const add = (m, parent = hall) => { m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+    const fl = add(new T.Mesh(new T.PlaneGeometry(2, LEN + 3), M.floor)); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, LEN / 2 - 1.5);
+    const ce = add(new T.Mesh(new T.PlaneGeometry(2.2, LEN + 3), M.ceil)); ce.rotation.x = Math.PI / 2; ce.position.set(0, H, LEN / 2 - 1.5);
+    const lw = add(new T.Mesh(new T.PlaneGeometry(LEN + 3, H), M.wall)); lw.rotation.y = -Math.PI / 2; lw.position.set(X(-1), H / 2, LEN / 2 - 1.5);
+    box(0.14, 1.1, LEN + 3, M.rail, X(0.93), 0.55, LEN / 2 - 1.5, hall);
+    box(0.2, 0.05, LEN + 3, M.rail, X(0.93), 1.125, LEN / 2 - 1.5, hall);
+    box(0.3, 0.12, LEN + 3, M.col, X(0.95), H - 0.06, LEN / 2 - 1.5, hall); // beam over the open side
+    for (let z = 0; z <= LEN; z += 4) box(0.23, H - 1.1, 0.23, M.col, X(0.935), 1.1 + (H - 1.1) / 2, z, hall);
+    const endWall = add(new T.Mesh(new T.PlaneGeometry(2.2, H), mat(0xa09c92, 0.9))); endWall.rotation.y = Math.PI; endWall.position.set(0, H / 2, LEN);
+    box(0.84, 2.0, 0.04, mat(0x545a60, 0.4, 0.5), 0, 1.0, LEN - 0.02, hall);
+    const exitSign = new T.Mesh(new T.PlaneGeometry(0.5, 0.22), new T.MeshStandardMaterial({ color: 0x2fa463, emissive: 0x2fa463, emissiveIntensity: 1.4 }));
+    exitSign.rotation.y = Math.PI; exitSign.position.set(0, 2.21, LEN - 0.03); hall.add(exitSign);
+    const exitGlow = new T.PointLight(0x40ff90, 0.35, 3, 2); exitGlow.position.set(0, 2.1, LEN - 0.3); hall.add(exitGlow);
+
+    // Ceiling lamps: an emissive panel plus a point light each.
+    const lamps = LIGHTS.map((L) => {
+      const panel = new T.Mesh(new T.BoxGeometry(0.26, 0.04, 0.7), M.lampOn); panel.position.set(0, H - 0.02, L); hall.add(panel);
+      const light = new T.PointLight(0xfff1d6, 1.0, 6.5, 2); light.position.set(0, H - 0.2, L); hall.add(light);
+      return { panel, light };
+    });
+
+    // Across the street: dark blocks of flats with lit windows.
+    const street = new T.Group(); world.add(street);
+    const winLit = new T.MeshBasicMaterial({ color: 0xc9a85a, fog: false }), winDark = new T.MeshBasicMaterial({ color: 0x161b26, fog: false });
+    const windows = [];
+    function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+    for (let i = 0; i < 12; i++) {
+      const z0 = i * 4 - 4, top = 2 + hash(i) * 9;
+      const b = box(3, top + 30, 3.4, mat(0x121722, 0.95), X(10.5), (top - 30) / 2, z0 + 1.7, street); b.castShadow = false; b.material.fog = false;
+      for (let w = 0; w < 6; w++) for (let r = 0; r < 10; r++) {
+        const wy = top - 1.2 - r * 2.6; if (wy < -26) break;
+        if (hash(i * 97 + w * 13 + r) > 0.45) continue;
+        const win = new T.Mesh(new T.PlaneGeometry(0.3, 0.9), winLit);
+        win.position.set(X(8.98), wy + 0.45, z0 + 0.45 + w * 0.52); win.rotation.y = Math.PI / 2;
+        street.add(win); windows.push(win);
+      }
+    }
+
+    // ---------- per-scene props (everything an anomaly can change) ----------
+    let props = null, builtFor = null, openDoor = null, figure = null;
+    function door(i, z, opts) {
+      const g = new T.Group();
+      const fr = box(0.03, 2.07, 0.94, M.frame, X(-0.985), 1.035, z, g);
+      void fr;
+      const hole = new T.Mesh(new T.PlaneGeometry(0.88, 2.03), M.black); onWall(hole, 1.015, z, 0.02); g.add(hole);
+      // Panel hinged at its far edge so it can creep open.
+      const hinge = new T.Group(); hinge.position.set(X(-0.955), 0, z + 0.44); g.add(hinge);
+      const panel = box(0.04, 2.03, 0.88, opts.red ? M.doorRed : M.door, 0, 1.015, -0.44, hinge);
+      void panel;
+      const kz = (opts.knobNear ? -0.33 : 0.33) - 0.44;
+      const knob = new T.Mesh(new T.SphereGeometry(0.035, 16, 12), M.knob); knob.position.set(-0.04, 1.0, kz); knob.castShadow = true; hinge.add(knob);
+      const peep = new T.Mesh(new T.CircleGeometry(opts.eye ? 0.028 : 0.018, 16), opts.eye ? mat(0xe8e0a0, 0.4) : mat(0x111111, 0.3));
+      peep.position.set(-0.022, 1.48, -0.44); peep.rotation.y = -Math.PI / 2; hinge.add(peep);
+      if (opts.eye) { const pupil = new T.Mesh(new T.CircleGeometry(0.012, 12), M.black); pupil.position.set(-0.024, 1.48, -0.44); pupil.rotation.y = -Math.PI / 2; hinge.add(pupil); }
+      g.add(onWall(label(opts.number, 0.36, 0.18, { bg: '#e4e2d6', color: '#222' }), 2.21, z));
+      g.add(onWall(label(opts.name || ' ', 0.34, 0.16, { bg: '#ece8dc', color: '#1b1b1b' }), 1.5, z - 0.68));
+      return { g, hinge };
+    }
+
+    function buildProps() {
+      if (props) { world.remove(props); props.traverse((o) => { if (o.material?.map) o.material.map.dispose(); }); }
+      props = new T.Group(); world.add(props);
+      builtFor = scene;
+      const a = scene?.anomaly, p = scene?.param ?? 0;
+      openDoor = null; figure = null;
+      DOORS.forEach((z, i) => {
+        const name = a === 'noplate' && p === i ? '' : (a === 'name' && p === i ? ALT_NAMES[i] : NAMES[i]);
+        const numIdx = a === 'number-dup' && i === p ? (p + 1) % 4 : i;
+        const d = door(i, z, { name, number: `${floor}0${numIdx + 1}`, red: a === 'red-door' && p === i, knobNear: a === 'knob' && p === i, eye: a === 'eye' && p === i });
+        props.add(d.g);
+        if (a === 'door-open' && i === 3) openDoor = d.hinge;
+      });
+      if (a === 'extra-door') props.add(door(4, 14, { name: '', number: `${floor}05` }).g);
+      if (a !== 'no-ext') {
+        box(0.05, 0.55, 0.35, mat(0xaa2822, 0.45, 0.1), X(-0.97), 0.725, 6.78, props);
+        props.add(onWall(label('消火器', 0.3, 0.08, { color: '#f3e9e0' }), 0.92, 6.78, 0.06));
+      }
+      const umbrella = (z, col) => {
+        const u = new T.Mesh(new T.ConeGeometry(0.05, 0.85, 10), mat(col, 0.6));
+        u.position.set(X(-0.91), 0.45, z); u.rotation.z = 0.06; u.rotation.x = Math.PI; u.castShadow = true; props.add(u);
+        const hd = new T.Mesh(new T.TorusGeometry(0.04, 0.008, 6, 12, Math.PI), mat(0x222222, 0.4)); hd.position.set(X(-0.91), 0.9, z); props.add(hd);
+      };
+      umbrella(4.85, 0x28345a);
+      if (a === 'umbrella-2') umbrella(4.6, 0x962832);
+      const px = a === 'plant-moved' ? 0.71 : -0.835;
+      const pot = new T.Mesh(new T.CylinderGeometry(0.13, 0.1, 0.32, 16), mat(0x78503a, 0.8)); pot.position.set(X(px), 0.16, 12.3); pot.castShadow = true; props.add(pot);
+      for (let k = 0; k < 6; k++) {
+        const leaf = new T.Mesh(new T.SphereGeometry(0.11, 10, 8), mat(0x34603a, 0.75));
+        leaf.scale.set(0.6, 1.5, 0.6); leaf.position.set(X(px) + Math.sin(k * 2.1) * 0.08, 0.5 + (k % 3) * 0.09, 12.3 + Math.cos(k * 2.1) * 0.08);
+        leaf.rotation.z = Math.sin(k) * 0.5; leaf.castShadow = true; props.add(leaf);
+      }
+      if (a === 'footprints') {
+        const fm = new T.MeshBasicMaterial({ color: 0x14181e, transparent: true, opacity: 0.75 });
+        for (let k = 0; k < 9; k++) {
+          const f = new T.Mesh(new T.CircleGeometry(0.06, 14), fm); f.scale.set(0.45, 1, 1);
+          f.rotation.x = -Math.PI / 2; f.position.set(X(-0.05 - k * 0.07 + (k % 2 ? 0.1 : -0.1)), 0.004, 1.2 + k * 0.85); props.add(f);
+        }
+      }
+      if (a === 'figure') {
+        figure = new T.Group();
+        const dark = new T.MeshBasicMaterial({ color: 0x050506 });
+        const body = new T.Mesh(new T.CylinderGeometry(0.15, 0.21, 1.42, 14), dark); body.position.y = 0.71;
+        const head = new T.Mesh(new T.SphereGeometry(0.12, 14, 12), dark); head.position.y = 1.6;
+        figure.add(body, head); figure.position.set(X(0.35), 0, 15.3); props.add(figure);
+      }
+      // Floor number painted on the end wall.
+      const num = label(String(floor), 0.8, 0.8, { color: '#28282c', font: 800, flip: a === 'sign-flip' });
+      num.rotation.y = Math.PI; num.position.set(0, 1.1, LEN - 0.03); props.add(num);
+      // Night sky colour and windows across the street.
+      const red = a === 'sky-red';
+      world.background.set(red ? 0x3a0d0b : 0x0b1222);
+      world.fog.color.set(red ? 0x2a0a08 : 0x07090d);
+      windows.forEach((w) => { w.material = a === 'windows-off' ? winDark : winLit; });
+    }
+
+    function lightsOn() {
+      const on = LIGHTS.map(() => true);
+      if (!scene) return on;
+      if (scene.anomaly === 'light-off') on[scene.param] = false;
+      if (scene.anomaly === 'lights-chase') {
+        const t = (now - scene.t0) / 1000 - 4;
+        const off = Math.max(0, Math.floor(t / 2.2) + 1);
+        for (let i = 0; i < Math.min(off, LIGHTS.length); i++) on[LIGHTS.length - 1 - i] = false;
+      }
+      return on;
+    }
+
+    let lastT = 0;
+    function frame(t) {
+      now = t;
+      const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+      if (cam.z !== cam.to) {
+        const k = Math.min(1, (t - cam.t0) / cam.dur);
+        const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        cam.z = cam.from + (cam.to - cam.from) * e;
+        camY = EYE + Math.sin(k * Math.PI * 2) * 0.025;
+        if (k >= 1) { cam.z = cam.to; camY = EYE; }
+      }
+      if (scene) {
+        if (builtFor !== scene) buildProps();
+        const on = lightsOn();
+        lamps.forEach((l, i) => {
+          // A faint flicker keeps the corridor alive.
+          const fl = on[i] ? 0.92 + 0.08 * Math.sin(t * 0.013 + i * 1.7) * Math.sin(t * 0.0021 + i) : 0;
+          l.panel.material = on[i] ? M.lampOn : M.lampOff;
+          l.light.intensity = fl;
+        });
+        if (openDoor) {
+          const w = Math.min(0.4, Math.max(0, (now - scene.t0) / 1000 - 3) * 0.02);
+          openDoor.rotation.y = Math.asin(w / 0.88);
+        }
+        if (figure) figure.lookAt(0, 0, cam.z);
+        camera.position.set(0, camY, cam.z - 0.4);
+        camera.lookAt(0, camY - 0.05, cam.z + 6);
+        if (scene.anomaly === 'tilt') camera.rotateZ(0.045);
+        stage3.render(dt);
+      }
+      requestAnimationFrame(frame);
+    }
+
+
+    // ---------- input ----------
+    $fwd.addEventListener('click', walk);
+    let tap0 = null;
+    $cv.addEventListener('pointerdown', (e) => { tap0 = [e.clientX, e.clientY]; });
+    $cv.addEventListener('pointerup', (e) => { if (tap0 && Math.hypot(e.clientX - tap0[0], e.clientY - tap0[1]) < 10) tapAt(e.clientX, e.clientY); tap0 = null; });
+    addEventListener('keydown', (e) => {
+      if (document.querySelector('dialog[open]')) return;
+      if (e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); walk(); }
+    });
+    requestAnimationFrame(frame);
+
+    const shell = initShell({ onModeChange: (m) => { mode = m; startRun(); } });
+    registerSW();
+    // test hook (no effect on play): window.__danchi.scene
+    window.__danchi = { buildProps, get scene() { return scene; }, get floor() { return floor; }, newScene, setAnomaly: (a, p = 0) => { scene = { anomaly: a, param: p, t0: performance.now() }; }, tapAt, walk, get battery() { return battery; }, camera, get fixed() { return fixed; } };
+  </script>
+</body>
+</html>

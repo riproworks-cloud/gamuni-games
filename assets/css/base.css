@@ -1,0 +1,558 @@
+/* Web fonts (Google Fonts): DotGothic16 (pixel) for headings, labels, buttons and numbers
+   (its digits share one width, so running timers do not jitter); BIZ UDPGothic for body text.
+   Japanese fonts are split by unicode-range, so a page only downloads the glyphs it uses.
+   Offline or blocked: the local fallbacks in --font / --font-head are used. */
+@import url('https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=DotGothic16&display=swap');
+
+/* ==========================================================
+   Design tokens: "night arcade" = neon street at night (glow, dark ground)
+   + pixel game screen (pixel font, framed message windows, the ▶ cursor).
+   Rules (see docs/DESIGN.md):
+   - Dark only. Square corners. No emoji in the chrome; game marks are single kanji blocks.
+   - Neon colors glow only on signs (logo, titles, frames, scores); body text never glows.
+   - Message windows (result, help, toast) use the white double frame.
+   Change these variables to re-theme the whole site.
+   ========================================================== */
+:root {
+  color-scheme: dark;
+  --c-bg: #13111b;          /* night */
+  --c-surface: #1c1a28;     /* window fill */
+  --c-night: #0c0b12;       /* deepest: bars, outer rings */
+  --c-text: #eeeaf6;
+  --c-muted: #aba4c2;
+  --c-line: #3d3856;
+  --c-rule: #27233a;
+  --c-frame: #eeeaf6;       /* white pixel frame of message windows */
+  --c-brand: #ff4f9a;       /* neon pink */
+  --c-cursor: #ffd84a;      /* the ▶ cursor, selection, scores */
+  --c-cyan: #5ef0ff;
+  --c-care: #8bff7a;        /* neon lime */
+  --c-daily: #5cc8ff;       /* neon sky */
+  --c-deep: #ffa04d;        /* neon orange */
+  --c-long: #b994ff;        /* neon violet */
+  --c-baka: #ff7ad6;        /* neon magenta */
+  --c-accent: var(--c-brand);   /* overridden per category via [data-cat] */
+  --c-accent-soft: color-mix(in srgb, #ff4f9a 16%, #1c1a28);
+  --c-accent-ink: #13111b;      /* text on a neon fill */
+  --c-good: #8bff7a;
+  --c-warn: #ffd84a;
+  --radius: 0px;
+  --radius-s: 0px;
+  --shadow: 0 0 0 1px var(--c-line);   /* used as a hairline border by games too */
+  --font: "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", system-ui, sans-serif;
+  --font-head: "DotGothic16", "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", sans-serif;
+  --font-round: var(--font-head);  /* kept for games that still reference it */
+  --font-num: "DotGothic16", ui-monospace, "BIZ UDPGothic", monospace;
+  --nav-h: 56px;
+  --tap: 48px;
+  --game-max: 480px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  /* Message window: white frame, a dark gap, then a thin inner line. */
+  --win-frame: 0 0 0 3px var(--c-night), inset 0 0 0 2px var(--c-surface), inset 0 0 0 4px var(--c-line);
+}
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--c-bg);
+  /* faint CRT scanlines */
+  background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .022) 0 1px, transparent 1px 3px);
+  color: var(--c-text);
+  font-family: var(--font);
+  line-height: 1.7;
+  letter-spacing: .02em;
+  font-synthesis-weight: none;   /* the pixel face has one weight: never smear it with fake bold */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+a { color: inherit; text-underline-offset: .2em; }
+button { font: inherit; color: inherit; letter-spacing: inherit; }
+::selection { background: var(--c-brand); color: var(--c-accent-ink); }
+.num { font-family: var(--font-num); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0; }
+.muted { color: var(--c-muted); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+@keyframes cursor-blink { 50% { opacity: 0; } }
+@keyframes neon-on { 0% { opacity: .15; } 8% { opacity: 1; } 11% { opacity: .35; } 19% { opacity: 1; } 22% { opacity: .55; } 30%, 100% { opacity: 1; } }
+
+/* ---------- buttons: pixel boxes; the primary one is a lit neon panel ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4em;
+  min-height: var(--tap); padding: 0 1.2em;
+  border: 2px solid var(--c-text); border-radius: var(--radius-s);
+  background: var(--c-surface); color: var(--c-text); cursor: pointer;
+  text-decoration: none; font-family: var(--font-head); font-weight: 400; letter-spacing: .06em;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .35);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.btn:active { background: var(--c-rule); transform: translateY(1px); box-shadow: none; }
+@media (hover: hover) { .btn:hover { border-color: var(--c-cursor); } }
+.btn--primary {
+  background: var(--c-accent); color: var(--c-accent-ink); border-color: var(--c-accent);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25), 0 0 14px color-mix(in srgb, var(--c-accent) 45%, transparent);
+}
+.btn--primary:active { background: var(--c-accent); filter: brightness(.9); }
+@media (hover: hover) { .btn--primary:hover { border-color: var(--c-accent); filter: brightness(1.08); } }
+.btn--block { display: flex; width: 100%; }
+.icon-btn {
+  width: var(--tap); height: var(--tap);
+  display: inline-grid; place-items: center;
+  border: 0; background: transparent; border-radius: var(--radius-s);
+  cursor: pointer; font-size: 1.2rem; text-decoration: none;
+}
+.icon-btn:active { background: var(--c-rule); }
+:focus-visible { outline: 2px solid var(--c-cursor); outline-offset: 2px; }
+
+/* ==========================================================
+   Portal (index.html)
+   ========================================================== */
+.portal {
+  max-width: 1080px; margin: 0 auto;
+  padding: calc(var(--safe-t) + 12px) calc(var(--safe-r) + 18px) calc(var(--safe-b) + 32px) calc(var(--safe-l) + 18px);
+}
+/* Dotted pixel rule, used under the header and the section titles. */
+.portal-header, .section-title, .portal-footer {
+  background-image: linear-gradient(90deg, var(--c-line) 50%, transparent 0);
+  background-size: 8px 2px; background-repeat: repeat-x;
+}
+.portal-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 0 12px; background-position: left bottom;
+}
+/* Logo: a neon sign (white tube, pink glow; "Games" in cyan) that flickers on once. */
+.logo {
+  display: flex; align-items: center; margin: 0;
+  font-family: var(--font-head); font-size: 1.35rem; font-weight: 400; letter-spacing: .06em; color: #fff;
+  text-shadow: 0 0 2px #fff, 0 0 7px var(--c-brand), 0 0 16px var(--c-brand), 0 0 30px color-mix(in srgb, var(--c-brand) 55%, transparent);
+  animation: neon-on 1.3s steps(1) 1;
+}
+.logo__games {
+  margin-left: .3em; color: #fff;
+  text-shadow: 0 0 2px #fff, 0 0 7px var(--c-cyan), 0 0 16px var(--c-cyan), 0 0 30px color-mix(in srgb, var(--c-cyan) 55%, transparent);
+}
+.logo__seal {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.5em; height: 1.5em; margin-right: .5em;
+  font-family: var(--font-head); font-size: .95em; line-height: 1; text-shadow: none;
+  color: var(--c-accent-ink); background: var(--c-brand);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c-brand) 70%, transparent);
+}
+.tagline { margin: 0; font-size: .72rem; color: var(--c-muted); letter-spacing: .1em; text-align: right; }
+
+.section { margin-top: 36px; }
+.section-title {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 0 0 6px; padding-bottom: 8px; background-position: left bottom;
+  font-size: 1.1rem; font-weight: 400; letter-spacing: .08em; color: var(--c-cursor);
+}
+.section-title > span::before { content: '■'; margin-right: .45em; color: var(--c-brand); text-shadow: 0 0 8px var(--c-brand); }
+
+/* Week row: seven pixel cells; a played day lights a star. */
+.stamp-card { margin-top: 18px; padding: 12px 0 14px; }
+.stamp-card__head { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; }
+.stamp-card__streak {
+  font-size: 1.9rem; font-weight: 400; line-height: 1; color: var(--c-cursor);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--c-cursor) 60%, transparent);
+}
+.stamp-row {
+  display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 10px; max-width: 460px;
+  border: 2px solid var(--c-line); background: var(--c-surface);
+}
+.stamp {
+  position: relative; aspect-ratio: 1;
+  display: grid; place-items: center; font-family: var(--font-num); font-size: .8rem;
+  color: var(--c-muted); border-left: 2px solid var(--c-rule);
+}
+.stamp:first-child { border-left: 0; }
+.stamp .dow { position: absolute; top: 2px; left: 4px; font-family: var(--font-head); font-size: .6rem; }
+.stamp.is-today { color: var(--c-text); box-shadow: inset 0 0 0 2px var(--c-cursor); }
+.stamp.is-on { background: color-mix(in srgb, var(--c-accent) 14%, var(--c-surface)); color: var(--c-text); }
+.stamp.is-on::after {
+  content: '★'; position: absolute; left: 0; right: 0; bottom: 3px;
+  text-align: center; font-size: .8rem; line-height: 1; color: var(--c-cursor);
+  text-shadow: 0 0 8px var(--c-cursor);
+}
+
+/* Game tiles: picture first, two columns on phones like a game portal shelf. */
+.game-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; margin-top: 8px; }
+@media (min-width: 600px) { .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .game-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; } }
+@media (min-width: 1040px) { .game-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.game-card { position: relative; display: flex; flex-direction: column; min-width: 0; }
+/* Screenshot of the game, cropped 4:5, with the kanji block on its corner. */
+.game-card__thumb {
+  position: relative; width: 100%; aspect-ratio: 4 / 5; overflow: hidden;
+  border: 2px solid var(--c-line); border-radius: var(--radius-s); background: var(--c-surface);
+  transition: border-color .15s, box-shadow .15s;
+}
+.game-card__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+.game-card__seal {
+  position: absolute; right: 5px; bottom: 5px; width: 26px; height: 26px;
+  display: grid; place-items: center; border-radius: var(--radius-s);
+  font-family: var(--font-head); font-size: .9rem; line-height: 1;
+  color: var(--c-accent-ink); background: var(--c-accent);
+  box-shadow: 0 0 0 2px var(--c-night), 0 0 10px color-mix(in srgb, var(--c-accent) 60%, transparent);
+}
+.game-card__thumb.is-seal-only { display: grid; place-items: center; }
+.game-card__thumb.is-seal-only .game-card__seal { position: static; width: 56px; height: 56px; font-size: 1.8rem; }
+@media (hover: hover) {
+  .game-card:hover .game-card__thumb, .new-item:hover .game-card__thumb, .pickup__item:hover .game-card__thumb {
+    border-color: var(--c-accent); box-shadow: 0 0 14px color-mix(in srgb, var(--c-accent) 50%, transparent);
+  }
+  .game-card:hover .game-card__thumb img, .new-item:hover .game-card__thumb img { transform: scale(1.03); }
+}
+.game-card__name { margin: 8px 0 0; font-family: var(--font-head); font-size: .92rem; font-weight: 400; line-height: 1.4; }
+.game-card__desc {
+  margin: 2px 0 0; font-size: .72rem; color: var(--c-muted); line-height: 1.5;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.game-card__meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.game-card__tags { display: flex; flex-wrap: wrap; min-width: 0; font-size: .68rem; color: var(--c-muted); }
+body:not(.game-page) .tag + .tag::before { content: '／'; margin: 0 .25em; opacity: .6; }   /* games have their own .tag */
+.badge {
+  font-family: var(--font-head); font-size: .72rem; font-weight: 400; padding: 1px 6px;
+  border-radius: var(--radius-s); white-space: nowrap; border: 2px solid currentColor;
+}
+.badge--todo { color: var(--c-cursor); }
+.badge--done { color: var(--c-good); }
+
+.portal-footer { margin-top: 48px; padding-top: 14px; font-size: .78rem; background-position: left top; }
+.portal-footer a { margin: 0 6px 0 0; }
+
+/* ==========================================================
+   Game shell (games/<id>/index.html)
+   PC: phone-shaped screen centred, lit like an arcade cabinet. Mobile: full screen.
+   ========================================================== */
+body.game-page { overflow: hidden; }
+html:has(> body.game-page) { overscroll-behavior: none; }   /* no pull-to-refresh in the middle of a game */
+.game-shell {
+  position: relative;
+  display: flex; flex-direction: column;
+  width: 100%; max-width: var(--game-max); height: 100dvh; margin: 0 auto;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  background: var(--c-bg);
+  overflow: hidden; /* keep the off-screen result sheet from making the page scroll */
+  overflow: clip;   /* ...and from being scrolled into view by keyboard focus */
+}
+@media (min-width: 700px) {
+  body.game-page { background-color: var(--c-night); }
+  .game-shell {
+    height: min(100dvh, 900px); margin-top: max(0px, calc((100dvh - 900px) / 2));
+    border: 2px solid var(--c-accent); overflow: hidden;
+    box-shadow: 0 0 0 4px var(--c-night), 0 0 32px color-mix(in srgb, var(--c-accent) 30%, transparent);
+  }
+}
+/* Title bar: a marquee; the title is a neon sign in the genre color. */
+.game-bar {
+  display: flex; align-items: center; gap: 4px; padding: 4px 4px 2px;
+  background: var(--c-night); border-bottom: 2px solid var(--c-accent);
+  box-shadow: 0 2px 12px -6px var(--c-accent);
+}
+.game-bar__title {
+  flex: 1; margin: 0; font-size: clamp(.8rem, 4.1vw, 1rem); font-weight: 400; text-align: center; letter-spacing: .08em; color: #fff;
+  text-shadow: 0 0 2px #fff, 0 0 8px var(--c-accent), 0 0 18px color-mix(in srgb, var(--c-accent) 60%, transparent);
+}
+/* Game's kanji block in front of the bar title (added by initShell from registry `mark`). */
+.game-bar__seal {
+  display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin-right: .45em;
+  vertical-align: -.2em; font-size: .9em; line-height: 1; text-shadow: none;
+  color: var(--c-accent-ink); background: var(--c-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c-accent) 65%, transparent);
+}
+/* Back / help: a 36px pixel box drawn inside the 48px tap area. */
+.game-bar .icon-btn { box-shadow: inset 0 0 0 6px var(--c-night), inset 0 0 0 8px var(--c-line); font-family: var(--font-head); }
+@media (hover: hover) { .game-bar .icon-btn:hover { box-shadow: inset 0 0 0 6px var(--c-night), inset 0 0 0 8px var(--c-cursor); } }
+.game-bar .icon-btn:active { background: transparent; box-shadow: inset 0 0 0 6px var(--c-night), inset 0 0 0 8px var(--c-cursor), inset 0 0 0 20px var(--c-rule); }
+/* Mode switch: menu items with the ▶ cursor (the shell removes it; kept for old pages). */
+.mode-switch { display: flex; gap: 0; justify-content: center; padding: 0 16px; }
+.mode-switch button {
+  flex: 1; min-height: 44px; border-radius: 0;
+  border: 0; background: transparent; cursor: pointer;
+  font-family: var(--font-head); font-size: .85rem; color: var(--c-muted);
+}
+.mode-switch button[aria-pressed="true"] { color: var(--c-cursor); }
+.mode-switch button[aria-pressed="true"]::before { content: '▶'; margin-right: .3em; }
+.game-stage {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 12px 16px;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  isolation: isolate;   /* a game's own z-index must not float over the result sheet */
+}
+/* Sliders: the default track is ~16px tall; give fingers a bigger hit area. */
+.game-stage input[type="range"] { min-height: 30px; accent-color: var(--c-accent); }
+/* Flash a game's log line when it changes (see watchLogs in core.js). */
+.log--flash { animation: log-flash .7s ease-out; border-radius: var(--radius-s); }
+@keyframes log-flash { from { background: var(--c-accent-soft); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .log--flash { animation: none; } }
+/* Tall DOM layouts: scroll inside the stage instead of clipping; auto-margin spacers keep short content centred (hidden children do not matter). */
+.game-stage--scroll { overflow-y: auto; justify-content: flex-start; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.game-stage--scroll::before, .game-stage--scroll::after { content: ''; flex: none; margin-block: auto; }
+.game-hint { text-align: center; font-size: .85rem; color: var(--c-muted); padding: 0 16px 12px; min-height: 2.2em; }
+.btn, .game-hint, .disclaimer, .sheet__score, .sheet__sub, .tagline, .section-lead, .pickup__name, .new-item__name, .game-card__name { text-wrap: balance; word-break: auto-phrase; }
+/* Short phones (about 550px left once the browser bars are drawn): give the spare margins to the game. */
+@media (max-height: 620px) {
+  .game-stage { padding-block: 4px; }
+  .game-hint { margin: 0; min-height: 0; padding-block: 4px 8px; }
+  .game-page .sheet { max-height: calc(100% - 16px); padding: 12px 16px; }
+}
+/* Phones held sideways: every game is laid out for portrait, so ask to turn the phone instead of showing a cut-off screen. */
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+  body.game-page::after {
+    content: '▶ スマホを縦にしてください'; position: fixed; inset: 0; z-index: 20;
+    display: grid; place-items: center; background: var(--c-night); color: var(--c-cursor); font-family: var(--font-head); font-size: 1.1rem;
+  }
+}
+
+/* ---------- result: a message window rising from the bottom ---------- */
+.sheet-backdrop {
+  position: absolute; inset: 0; background: rgba(6, 5, 12, .6);
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.sheet {
+  position: absolute; left: 8px; right: 8px; bottom: calc(var(--safe-b) + 8px);
+  padding: 18px 18px 18px;
+  background: var(--c-surface); border: 2px solid var(--c-frame);
+  box-shadow: var(--win-frame);
+  /* hidden while closed: a leftover focus on its buttons would restart the game when Space is pressed */
+  visibility: hidden; transform: translateY(calc(100% + 48px)); transition: transform .25s cubic-bezier(.2, .7, .3, 1), visibility 0s .25s;
+  max-height: calc(90% - 16px); overflow: auto;
+}
+.sheet.is-open { visibility: visible; transform: none; transition-delay: 0s; }
+.sheet-backdrop.is-open { opacity: 1; pointer-events: auto; }
+.sheet h2 { margin: 0; text-align: center; font-size: .95rem; font-weight: 400; color: var(--c-cyan); letter-spacing: .1em; }
+.sheet__score {
+  text-align: center; font-family: var(--font-num); font-size: 2.9rem; font-weight: 400; line-height: 1.25; margin: 4px 0;
+  font-variant-numeric: lining-nums tabular-nums; color: var(--c-cursor);
+  text-shadow: 0 0 3px var(--c-cursor), 0 0 16px color-mix(in srgb, var(--c-cursor) 55%, transparent);
+}
+.sheet__sub { text-align: center; margin: 0 0 8px; }
+.sheet__share {
+  white-space: pre-wrap; text-align: center; font-size: .9rem;
+  background: var(--c-night); border: 2px dashed var(--c-line); border-radius: var(--radius-s); padding: 10px; margin: 8px 0 12px;
+}
+.sheet__actions { display: grid; gap: 10px; }
+.sheet__actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sheet__actions-row .btn { padding-inline: .4em; }
+/* The ▶ cursor marks the choice under the pointer or keyboard focus. */
+.sheet__actions .btn, dialog.help .btn { position: relative; }
+@media (hover: hover) {
+  .sheet__actions .btn:hover::before, dialog.help .btn:hover::before { content: '▶'; position: absolute; left: .6em; animation: cursor-blink 1s steps(1) infinite; }
+}
+.sheet__actions .btn:focus-visible::before, dialog.help .btn:focus-visible::before { content: '▶'; position: absolute; left: .6em; }
+
+/* ---------- dialogs (help, picture books): a message window ---------- */
+dialog {
+  width: min(92vw, 420px); border: 2px solid var(--c-frame); border-radius: var(--radius-s);
+  background: var(--c-surface); color: var(--c-text); padding: 20px;
+  box-shadow: var(--win-frame);
+}
+dialog::backdrop { background: rgba(6, 5, 12, .7); }
+dialog h2 { margin-top: 0; font-size: 1.05rem; font-weight: 400; color: var(--c-accent); text-shadow: 0 0 10px color-mix(in srgb, var(--c-accent) 55%, transparent); }
+dialog h2::before { content: '■'; margin-right: .4em; }
+/* The closing button stays in reach while a long text scrolls under it; the solid shadow keeps the text off its edge. */
+dialog[open] > .btn.btn--block { position: sticky; bottom: 0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25), 0 0 0 10px var(--c-surface); }
+/* The padding below the button would show the text again: paint the window's ground and inner line over it. */
+dialog[open] > .btn.btn--block::after {
+  content: ''; position: absolute; inset: calc(100% + 2px) -18px auto; height: 20px; pointer-events: none;
+  background: linear-gradient(var(--c-surface) 16px, var(--c-line) 16px 18px, var(--c-surface) 18px);
+}
+
+/* ---------- toast: a small message window ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--safe-b) + var(--nav-h) + 16px); transform: translateX(-50%);
+  background: var(--c-night); color: var(--c-text); padding: 8px 16px; border: 2px solid var(--c-frame); border-radius: var(--radius-s);
+  box-shadow: 0 0 0 3px var(--c-night);
+  font-family: var(--font-head); font-size: .85rem; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10;
+  width: max-content; max-width: min(92vw, 420px);
+}
+.toast.is-show { opacity: 1; }
+
+/* ---------- ad slots (empty until ads.js fills them) ---------- */
+.ad-slot:empty { display: none; }
+.ad-slot { margin: 16px auto; text-align: center; min-height: 50px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* ==========================================================
+   Category colors (neon)
+   ========================================================== */
+[data-cat="care"]  { --c-accent: var(--c-care);  --c-accent-soft: color-mix(in srgb, #8bff7a 15%, #1c1a28); }
+[data-cat="daily"] { --c-accent: var(--c-daily); --c-accent-soft: color-mix(in srgb, #5cc8ff 15%, #1c1a28); }
+[data-cat="deep"]  { --c-accent: var(--c-deep);  --c-accent-soft: color-mix(in srgb, #ffa04d 15%, #1c1a28); }
+[data-cat="long"]  { --c-accent: var(--c-long);  --c-accent-soft: color-mix(in srgb, #b994ff 15%, #1c1a28); }
+[data-cat="baka"]  { --c-accent: var(--c-baka);  --c-accent-soft: color-mix(in srgb, #ff7ad6 15%, #1c1a28); }
+h1, h2, h3, .section-title, .game-bar__title { font-family: var(--font-head); }
+/* Proportional kana spacing for short UI text (headings, labels, buttons); body text keeps full-width spacing. */
+h1, h2, h3, .logo, .greeting, .tabbar, .btn, .badge, .game-card__name, .game-card__tags,
+.genre-chips, .pickup__name, .mode-switch, .sheet h2, .sheet__sub, .toast { font-feature-settings: "palt"; }
+
+/* ---------- portal additions ---------- */
+/* Date heading with the ▶ cursor; the greeting moves to the small line. */
+.greeting { margin: 20px 0 0; font-family: var(--font-head); font-size: 1.5rem; font-weight: 400; line-height: 1.3; letter-spacing: .04em; }
+.greeting::before { content: '▶'; margin-right: .35em; color: var(--c-cursor); text-shadow: 0 0 8px var(--c-cursor); }
+.greeting .dow { font-size: .9rem; margin-left: .4em; color: var(--c-muted); }
+.greeting small { display: block; margin-top: 4px; font-family: var(--font); font-size: .8rem; font-weight: 400; color: var(--c-muted); letter-spacing: .04em; }
+.section-lead { margin: 0 0 6px; font-size: .8rem; color: var(--c-muted); }
+.empty-shelf {
+  padding: 14px 0; border-bottom: 2px dashed var(--c-rule);
+  color: var(--c-muted); font-size: .85rem;
+}
+.note { font-size: .72rem; color: var(--c-muted); }
+
+/* Bottom tab bar on phones, top nav on wide screens. Menu items with the ▶ cursor. */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  height: calc(var(--nav-h) + var(--safe-b)); padding-bottom: var(--safe-b);
+  background: var(--c-night);
+  border-top: 2px solid var(--c-line);
+}
+.tabbar a {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  text-decoration: none; font-family: var(--font-head); font-size: .82rem; color: var(--c-muted); letter-spacing: .04em;
+}
+.tabbar a[aria-current="page"] { color: var(--c-cursor); }
+.tabbar a[aria-current="page"]::before { content: '▶'; margin-right: .3em; }
+.portal { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 24px); }
+@media (min-width: 900px) {
+  .tabbar {
+    position: sticky; top: 0; bottom: auto; height: 48px; padding: 0;
+    max-width: 1080px; margin: 0 auto; grid-template-columns: repeat(3, auto); justify-content: end; gap: 4px;
+    border: 0; background: rgba(19, 17, 27, .92);
+  }
+  .tabbar a { font-size: .88rem; padding: 0 12px; }
+  .portal { padding-bottom: 32px; }
+  .toast { bottom: calc(var(--safe-b) + 24px); }
+}
+
+/* ---------- game page accents ---------- */
+.game-page .toast { bottom: calc(var(--safe-b) + 24px); }
+.disclaimer { text-align: center; font-size: .7rem; color: var(--c-muted); padding: 0 16px 8px; margin: 0; }
+.badge--play { color: var(--c-accent); }
+.badge--soon { color: var(--c-muted); border-style: dashed; }
+.game-card.is-soon { opacity: .55; }
+
+/* ---------- card link (whole card clickable) and favorite button ---------- */
+.game-card__link { text-decoration: none; color: inherit; }
+.game-card__link::after { content: ''; position: absolute; inset: 0; }
+.game-card:has(.game-card__link:active) .game-card__thumb { opacity: .8; }
+.game-card__link:focus-visible { outline: 0; }
+.game-card__link:focus-visible::after { outline: 2px solid var(--c-cursor); outline-offset: 2px; }
+/* Favorite toggle sits on the picture's top corner. */
+.fav-btn {
+  position: absolute; z-index: 1; top: 4px; right: 4px;
+  width: 36px; height: 36px; display: grid; place-items: center;
+  border: 0; border-radius: var(--radius-s); cursor: pointer;
+  background: rgba(12, 11, 18, .8);
+  font-size: 1.05rem; line-height: 1; color: var(--c-muted);
+}
+.fav-btn::before { content: ''; position: absolute; inset: -4px -4px -8px -8px; }
+.fav-btn[aria-pressed="true"] { color: var(--c-brand); text-shadow: 0 0 8px var(--c-brand); }
+.fav-btn:active { background: var(--c-rule); }
+.game-card.is-soon .fav-btn { opacity: 1; }
+
+/* Keep anchored sections clear of the sticky top nav on wide screens. */
+@media (min-width: 900px) { .section, #top { scroll-margin-top: 56px; } }
+
+/* ==========================================================
+   Today's picks and genre menu (portal reads as a game collection).
+   ========================================================== */
+.pickup__row {
+  display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 8px -18px 0; padding: 8px 18px 12px; scroll-padding: 0 18px;
+}
+.pickup__row::-webkit-scrollbar { display: none; }
+/* Each pick is a window framed in its genre's neon. */
+.pickup__item {
+  flex: 0 0 min(300px, 84%); scroll-snap-align: start;
+  display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 10px;
+  border: 2px solid var(--c-accent); border-radius: var(--radius-s); background: var(--c-surface);
+  box-shadow: inset 0 0 0 2px var(--c-surface), inset 0 0 0 3px var(--c-line), 0 0 12px color-mix(in srgb, var(--c-accent) 28%, transparent);
+  color: inherit; text-decoration: none; transition: box-shadow .15s;
+}
+.pickup__item:active { background: var(--c-rule); }
+@media (hover: hover) {
+  .pickup__item:hover { box-shadow: inset 0 0 0 2px var(--c-surface), inset 0 0 0 3px var(--c-line), 0 0 20px color-mix(in srgb, var(--c-accent) 55%, transparent); }
+  .pickup__item:hover .pickup__go::before { animation: cursor-blink 1s steps(1) infinite; }
+}
+.pickup__thumb { width: 112px; }
+.pickup__text { display: flex; flex-direction: column; min-width: 0; }
+.pickup__cat {
+  font-family: var(--font-head); font-size: .72rem; color: var(--c-accent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--c-accent) 60%, transparent);
+}
+.pickup__name { margin-top: 2px; font-family: var(--font-head); font-weight: 400; font-size: 1.05rem; line-height: 1.35; }
+.pickup__desc {
+  margin-top: 4px; font-size: .75rem; color: var(--c-muted); line-height: 1.55;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+}
+.pickup__go { margin-top: auto; padding-top: 6px; align-self: flex-end; font-family: var(--font-head); font-size: .85rem; color: var(--c-cursor); }
+.pickup__go::before { content: '▶'; display: inline-block; margin-right: .25em; }
+.pickup__item:focus-visible .pickup__go::before { animation: cursor-blink 1s steps(1) infinite; }
+/* Newest games: a row of small tiles with the added date and a "新" block. */
+.new-row {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 8px -18px 0; padding: 4px 18px 4px; scroll-padding: 0 18px;
+}
+.new-row::-webkit-scrollbar { display: none; }
+.new-item { flex: 0 0 112px; scroll-snap-align: start; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+.new-item:active .game-card__thumb { opacity: .8; }
+.new-item .game-card__thumb::after {
+  content: '新'; position: absolute; top: 4px; left: 4px; padding: 1px 4px;
+  font-family: var(--font-head); font-size: .72rem; line-height: 1.3;
+  color: var(--c-accent-ink); background: var(--c-brand); box-shadow: 0 0 0 2px var(--c-night), 0 0 10px var(--c-brand);
+}
+.new-item__name {
+  margin-top: 6px; font-family: var(--font-head); font-size: .8rem; line-height: 1.4;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.new-item__meta { margin-top: 2px; font-family: var(--font-num); font-size: .66rem; color: var(--c-muted); }
+/* Genre menu: each item in its neon; the chosen one is lit with the ▶ cursor. */
+.genre-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 12px -18px 0; padding: 2px 18px 6px; }
+.genre-chips::-webkit-scrollbar { display: none; }
+.genre-chips a {
+  flex: none; padding: 6px 12px; min-height: 44px; display: inline-flex; align-items: center;
+  border: 2px solid var(--c-line); border-radius: var(--radius-s); background: var(--c-surface);
+  font-family: var(--font-head); font-size: .85rem; color: var(--c-muted); text-decoration: none; white-space: nowrap;
+}
+.genre-chips a[data-cat] { color: var(--c-accent); }
+.genre-chips a[aria-current] {
+  border-color: var(--c-accent); color: var(--c-text);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c-accent) 50%, transparent);
+}
+.genre-chips a[data-filter="all"][aria-current] { border-color: var(--c-text); box-shadow: 0 0 12px color-mix(in srgb, var(--c-text) 30%, transparent); }
+.genre-chips a[aria-current]::before { content: '▶'; margin-right: .3em; color: var(--c-cursor); }
+.shelf-title {
+  display: flex; align-items: center; gap: 10px; margin: 26px 0 4px;
+  font-family: var(--font-head); font-size: 1rem; font-weight: 400; color: var(--c-accent);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--c-accent) 55%, transparent);
+}
+.shelf-title::after {
+  content: ''; flex: 1; height: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c-accent) 55%, transparent) 50%, transparent 0) 0 0 / 8px 2px repeat-x;
+}
+.upcoming { margin: 8px 0 0; font-size: .75rem; color: var(--c-muted); }
+
+/* ---------- line icons (assets/js/icons.js) ---------- */
+.ic { width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; }
+/* Kanji block used in place of a big emoji on game intro pages. */
+.seal-mark {
+  display: inline-grid; place-items: center; width: 72px; height: 72px;
+  font-family: var(--font-head); font-size: 2.6rem; line-height: 1;
+  color: var(--c-accent-ink); background: var(--c-accent); border-radius: var(--radius-s);
+  box-shadow: 0 0 0 3px var(--c-night), 0 0 22px color-mix(in srgb, var(--c-accent) 60%, transparent);
+}
+#shelves > .section { margin-top: 0; }

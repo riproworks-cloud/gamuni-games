@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>リプ欄消防署 - Gamuni Games</title>
+  <meta name="description" content="燃えかけた投稿に、火に油を注がない返信を選んで鎮火させる。1分で遊べるSNS風ゲーム。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/hikeshi-reply/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/hikeshi-reply/">
+  <meta property="og:title" content="リプ欄消防署 - Gamuni Games">
+  <meta property="og:description" content="何気ない投稿が燃えている。返信ひとつで、消すか、油を注ぐか。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/hikeshi-reply.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    .game-stage { justify-content: flex-start; gap: 8px; padding-top: 8px; overflow: auto; }
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .85rem; }
+    .post, .reply { width: 100%; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius); padding: 10px 12px; text-align: left; }
+    .who { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--c-muted); }
+    .who i { width: 28px; height: 28px; border-radius: 50%; background: #b7c7d6; display: inline-block; flex: none; }
+    .post p { margin: 6px 0 0; font-size: 1rem; }
+    .replies { width: 100%; display: grid; gap: 6px; }
+    .reply { padding: 8px 10px; font-size: .88rem; animation: pop .25s; }
+    .reply.mine { border-color: var(--c-accent); }
+    .reply.cool { background: #24301f; }
+    @keyframes pop { from { transform: scale(.96); opacity: 0; } }
+    .fire { width: 100%; display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+    .fire .bar { flex: 1; height: 12px; background: var(--c-rule); border-radius: 6px; overflow: hidden; }
+    .fire .bar i { display: block; height: 100%; background: linear-gradient(90deg, #f0b23a, #e2402b); transition: width .5s; }
+    .choices { width: 100%; display: grid; gap: 6px; }
+    .choices button { text-align: left; padding: 10px 12px; border: 1px solid var(--c-text); background: var(--c-bg); color: var(--c-text); border-radius: var(--radius-s); font-size: .9rem; }
+  </style>
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">リプ欄消防署</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage" id="stage">
+      <div class="info"><span><span class="num" id="round">1</span> / 5 件目</span><span>平均鎮火率 <b class="num" id="avg">-</b></span></div>
+      <div class="post"><div class="who"><i></i><span>とうこう太郎 @とうこう太郎</span></div><p id="post"></p></div>
+      <div class="fire"><span data-ic="fire"></span><div class="bar"><i id="fire"></i></div><span class="num" id="firenum"></span></div>
+      <div class="replies" id="replies"></div>
+      <div class="choices" id="choices"></div>
+    </main>
+    <p class="game-hint" id="hint">あなたは投稿者。どう返信する？</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>あなたの何気ない投稿に、なぜかコメントが殺到しています。3 つの返信から 1 つを選んでください。</p>
+      <p>返信しだいで炎上メーターが上がったり下がったりします。全 5 件の平均鎮火率で勝負します。</p>
+      <p>ここに出てくる投稿・アカウントはすべて架空のものです。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import { icon, drawIcon } from '../../assets/js/icons.js';
+    document.querySelectorAll('[data-ic]').forEach((e) => { e.innerHTML = icon(e.dataset.ic); });
+    import '../../assets/js/ads.js';
+
+    const ID = 'hikeshi-reply';
+    const NAME = 'リプ欄消防署';
+    const ROUNDS = 5;
+    const START_FIRE = 70;
+
+    // d: change of the fire meter. r: the reaction reply that follows.
+    const POSTS = [
+      { post: 'ラーメンにマヨネーズかけたら最高だった', angry: ['邪道すぎる', 'お店に失礼では？', 'マヨラーは帰って'],
+        choices: [
+          { t: '感じ方は人それぞれですね。今度お店の方にもおすすめを聞いてみます', d: -45, r: 'まあ、お店に聞くならいいか' },
+          { t: '試してもいない人は黙っててください', d: +30, r: '【悲報】マヨラーさん、逆ギレ' },
+          { t: 'マヨネーズは実質ゼロカロリーです', d: -10, r: '理論がガバガバで草' } ] },
+      { post: '新幹線で、後ろに声をかけずに座席を倒した', angry: ['一声かけるのがマナー', '後ろの人かわいそう', 'こういう人いるよね'],
+        choices: [
+          { t: '次から一声かけます。ご指摘ありがとうございます', d: -45, r: '素直でえらい' },
+          { t: '倒すためのリクライニングでは？', d: +30, r: '開き直りキター' },
+          { t: '倒したのは 3 度くらいです', d: -5, r: '角度の問題じゃないんよ' } ] },
+      { post: 'うちは犬派です', angry: ['猫派を敵に回したな', 'なんで派閥を作るの', 'ネコチャンの方がかわいい'],
+        choices: [
+          { t: '猫もかわいいですよね。近所の猫によくあいさつしてます', d: -45, r: '平和でよい' },
+          { t: '猫派は散歩の楽しさを知らないんですよ', d: +35, r: '戦争が始まった' },
+          { t: 'じゃあ間をとってハムスター派になります', d: -15, r: '第三勢力が生まれた' } ] },
+      { post: '目玉焼きにはソース一択', angry: ['しょうゆ一択だろ', '塩こしょうが最強', '一択って言い方がよくない'],
+        choices: [
+          { t: '言い方が強すぎました。どの味も好きです', d: -40, r: 'わかればよろしい' },
+          { t: 'しょうゆ派は舌が子どもなんです', d: +35, r: '全方位に喧嘩売ってて草' },
+          { t: '今日はケチャップにしてみます', d: -10, r: 'それはそれで荒れそう' } ] },
+      { post: 'エスカレーター、つい歩いちゃった', angry: ['立ち止まって乗るのがルール', '危ないよ', '急いでたなら階段使えば'],
+        choices: [
+          { t: 'たしかに危ないですね。次から立ち止まります', d: -45, r: '大人の対応' },
+          { t: '急いでたんだから仕方なくない？', d: +30, r: '言い訳タイム始まった' },
+          { t: 'エスカレーターは動く階段なので実質階段です', d: +5, r: '屁理屈の才能' } ] },
+      { post: '年賀状、今年でやめます', angry: ['寂しいこと言うなよ', '礼儀知らず', '郵便屋さん泣いてる'],
+        choices: [
+          { t: 'これからはお会いしたときに直接ごあいさつします', d: -45, r: 'それならいいかも' },
+          { t: 'もう令和ですよ？', d: +30, r: '令和を盾にするな' },
+          { t: 'かわりに暑中見舞いを出します', d: -15, r: '季節を変えただけで草' } ] },
+      { post: 'トイレットペーパーは外側から出す派', angry: ['内側派です', 'どうでもよすぎる', 'ホテルは外側だぞ'],
+        choices: [
+          { t: 'どっちでも使えればいいですよね', d: -40, r: 'それはそう' },
+          { t: '内側派は人生を損してます', d: +35, r: 'トイレットペーパーで人生を語るな' },
+          { t: 'じゃあ真ん中から出します', d: -10, r: 'どうやって？' } ] },
+      { post: '会社のお土産、配らなかった', angry: ['社会人としてどうなの', '配る派だけど何も言えない', '気にしすぎじゃない？'],
+        choices: [
+          { t: '配りたい人は配る、くらいでいいと思っています。皆さんの意見も参考にします', d: -40, r: '落ち着いてるな' },
+          { t: 'お土産って誰が得するんですか？', d: +30, r: '職場で浮くタイプ' },
+          { t: 'かわりに旅の写真を全員に送りました', d: +10, r: 'それはそれで重い' } ] },
+    ];
+
+    const $round = document.getElementById('round');
+    const $avg = document.getElementById('avg');
+    const $post = document.getElementById('post');
+    const $fire = document.getElementById('fire');
+    const $firenum = document.getElementById('firenum');
+    const $replies = document.getElementById('replies');
+    const $choices = document.getElementById('choices');
+    const $hint = document.getElementById('hint');
+    const $stage = document.getElementById('stage');
+
+    let deck = [], round = 0, results = [], fire = START_FIRE;
+
+    const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+    function setFire(v) { fire = Math.max(0, Math.min(100, v)); $fire.style.width = `${fire}%`; $firenum.textContent = `${Math.round(fire)}%`; }
+    function addReply(text, cls = '') {
+      const div = document.createElement('div');
+      div.className = `reply ${cls}`;
+      div.textContent = text;
+      $replies.append(div);
+      $stage.scrollTop = $stage.scrollHeight;
+    }
+
+    function nextRound() {
+      const p = deck[round];
+      $round.textContent = round + 1;
+      $post.textContent = p.post;
+      $replies.replaceChildren();
+      setFire(START_FIRE);
+      p.angry.forEach((a, i) => setTimeout(() => addReply(a), i * 250));
+      $choices.replaceChildren(...shuffle(p.choices).map((c) => {
+        const b = document.createElement('button');
+        b.textContent = c.t;
+        b.addEventListener('click', () => choose(c));
+        return b;
+      }));
+      $hint.textContent = 'あなたは投稿者。どう返信する？';
+    }
+
+    function choose(c) {
+      $choices.replaceChildren();
+      addReply(`とうこう太郎: ${c.t}`, 'mine');
+      const v = fire + c.d + (Math.random() * 10 - 5);
+      setTimeout(() => {
+        setFire(v);
+        addReply(c.r, c.d < -20 ? 'cool' : '');
+        vibrate(c.d > 0 ? [30, 30, 30] : 10);
+        const cooled = 100 - fire;
+        results.push(cooled);
+        $avg.textContent = `${Math.round(results.reduce((s, x) => s + x, 0) / results.length)}%`;
+        $hint.textContent = fire < 30 ? '鎮火した！' : fire < 70 ? 'くすぶっている…' : '大炎上！';
+        setTimeout(() => { round++; round < ROUNDS ? nextRound() : finish(); }, 1700);
+      }, 500);
+    }
+
+    function reset() { deck = shuffle(POSTS).slice(0, ROUNDS); round = 0; results = []; $avg.textContent = '-'; nextRound(); }
+
+    function finish() {
+      const avg = Math.round(results.reduce((s, x) => s + x, 0) / results.length);
+      const rec = recordPlay(ID, { mode: 'free', score: avg });
+      const title = avg >= 85 ? '伝説の消防士' : avg >= 65 ? '火消し上手' : avg >= 45 ? 'くすぶり職人' : avg >= 25 ? '油係' : 'ガソリンスタンド';
+      showResult({
+        title,
+        score: `鎮火率 ${avg}%`,
+        sub: '5 件の平均' + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best}%`),
+        shareText: `Gamuni ${NAME}\n🧯 平均鎮火率 ${avg}%\n${results.map((r) => (r >= 70 ? '🧯' : r >= 30 ? '💨' : '🔥')).join('')}\n${title}`,
+        onRetry: reset,
+      });
+    }
+
+    initShell({ onModeChange: () => reset() });
+    registerSW();
+  </script>
+</body>
+</html>
