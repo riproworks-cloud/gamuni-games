@@ -126,7 +126,8 @@
     const isOpen = (g) => g.status !== 'soon' && g.status !== 'plan';
 
     // Screenshot (tools/capture-shots.mjs) with the kanji seal on its corner; games without a shot show the seal alone.
-    function thumb(g, cls) {
+    // `first`: shown on the first screen. A lazy picture waits for the layout, which is slow on a phone.
+    function thumb(g, cls, first = false) {
       const box = document.createElement('div');
       box.className = cls;
       box.setAttribute('aria-hidden', 'true');
@@ -136,7 +137,8 @@
       box.append(seal);
       if (isOpen(g) && g.shot !== false) {
         const img = new Image();
-        img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        img.alt = ''; img.decoding = 'async';
+        if (first) img.fetchPriority = 'high'; else img.loading = 'lazy';
         img.width = 180; img.height = 225;
         img.onerror = () => { img.remove(); box.classList.add('is-seal-only'); };
         img.src = `assets/img/shots/${g.id}.webp`;
@@ -218,13 +220,13 @@
       const pool = GAMES.filter((g) => isOpen(g) && g.shot !== false).sort((a, b) => hash(a.id) - hash(b.id));
       const start = ((dayNumber(today) % pool.length) + pool.length) % pool.length;
       const picks = Array.from({ length: Math.min(5, pool.length) }, (_, i) => pool[(start + i * 3) % pool.length]);
-      document.getElementById('pickup').replaceChildren(...picks.map((g) => {
+      document.getElementById('pickup').replaceChildren(...picks.map((g, i) => {
         const a = document.createElement('a');
         a.className = 'pickup__item';
         a.href = `games/${g.id}/`;
         a.dataset.cat = g.category;
         a.innerHTML = '<div class="pickup__text"><span class="pickup__cat"></span><b class="pickup__name"></b><span class="pickup__desc"></span><span class="pickup__go">遊ぶ</span></div>';
-        a.prepend(thumb(g, 'game-card__thumb pickup__thumb'));
+        a.prepend(thumb(g, 'game-card__thumb pickup__thumb', i < 2));
         a.querySelector('.pickup__cat').textContent = shortName(CATEGORIES[g.category]);
         a.querySelector('.pickup__name').textContent = g.name;
         a.querySelector('.pickup__desc').textContent = g.desc;
@@ -236,13 +238,13 @@
     function renderNew() {
       const list = GAMES.map((g, i) => [g, i]).filter(([g]) => isOpen(g) && g.added)
         .sort((a, b) => b[0].added.localeCompare(a[0].added) || b[1] - a[1]).slice(0, 8).map(([g]) => g);
-      document.getElementById('new-list').replaceChildren(...list.map((g) => {
+      document.getElementById('new-list').replaceChildren(...list.map((g, i) => {
         const a = document.createElement('a');
         a.className = 'new-item';
         a.href = `games/${g.id}/`;
         a.dataset.cat = g.category;
         a.innerHTML = '<b class="new-item__name"></b><span class="new-item__meta"></span>';
-        a.prepend(thumb(g, 'game-card__thumb'));
+        a.prepend(thumb(g, 'game-card__thumb', i < 4));
         a.querySelector('.new-item__name').textContent = g.name;
         a.querySelector('.new-item__meta').textContent = `${Number(g.added.slice(5, 7))}月${Number(g.added.slice(8))}日 追加`;
         return a;
@@ -305,7 +307,11 @@
 
     renderPickup();
     renderNew();
-    renderShelves();
+    // Laying out the whole list takes a phone a second or more, so the first screen is painted before it.
+    // A page in a background tab, or one that starts further down (a # in the address, a reload, coming back from
+    // a game), needs the list at once.
+    const fromTop = !document.hidden && !location.hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate';
+    if (fromTop) requestAnimationFrame(() => setTimeout(renderShelves)); else renderShelves();
     if (filter !== 'all') document.getElementById('games').scrollIntoView();
 
     registerSW();

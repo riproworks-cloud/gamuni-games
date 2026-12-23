@@ -1,7 +1,9 @@
 // Offline support. The site itself: answer from the cache, refresh it in the background (stale-while-revalidate).
 // Fonts and three.js come from other hosts and never change under the same URL, so they are kept in their own cache.
-// Bump VERSION when the file list or caching strategy changes.
-const VERSION = 'v34';
+// Bump VERSION on every publish and never use a number twice: pages opened after the update are then new at once.
+// What earlier versions had stored stays as a spare that answers only when the network fails, so a game played
+// before still opens offline.
+const VERSION = 'v35';
 const CACHE = `gamuni-${VERSION}`;
 const SHARED = 'gamuni-shared-1';
 const SHARED_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
@@ -37,12 +39,23 @@ self.addEventListener('install', (e) => {
   })());
 });
 
+// Of what earlier versions stored, keep one spare per file (the newest); this version's own files need none.
+const file = (req) => req.url.split(/[?#]/)[0];
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gamuni-') && k !== CACHE && k !== SHARED).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+  e.waitUntil((async () => {
+    const seen = new Set((await (await caches.open(CACHE)).keys()).map(file));
+    const older = (await caches.keys()).filter((k) => k.startsWith('gamuni-') && k !== CACHE && k !== SHARED).reverse();
+    for (const name of older) {
+      const cache = await caches.open(name);
+      const extra = [];
+      let left = 0;
+      for (const req of [...await cache.keys()].reverse()) {
+        if (seen.has(file(req))) extra.push(req); else { seen.add(file(req)); left++; }
+      }
+      await (left ? Promise.all(extra.map((req) => cache.delete(req))) : caches.delete(name));
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (e) => {
@@ -63,7 +76,9 @@ self.addEventListener('fetch', (e) => {
   };
   const fresh = stored.then(({ cache, cached }) => (cached && shared ? cached : refresh(cache, cached)));
   e.waitUntil(fresh.catch(() => {}));
-  e.respondWith(stored.then(({ cached }) => cached || fresh).catch((err) => {
+  e.respondWith(stored.then(({ cached }) => cached || fresh).catch(async (err) => {
+    const spare = !shared && await caches.match(req, { ignoreSearch: true });
+    if (spare) return spare;
     if (req.mode !== 'navigate') throw err;
     return new Response(OFFLINE_PAGE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }));

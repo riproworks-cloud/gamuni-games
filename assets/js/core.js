@@ -199,7 +199,7 @@ export function initShell({ onModeChange }) {
 // Put the game's kanji seal (registry `mark`) in front of the bar title. Decorative only.
 async function addTitleSeal() {
   const title = document.querySelector('.game-bar__title');
-  const id = location.pathname.match(/\/games\/([^/]+)\//)?.[1];
+  const id = location.pathname.match(/.*\/games\/([^/]+)\//)?.[1];
   if (!title || !id || title.querySelector('.game-bar__seal')) return;
   try {
     const { GAMES } = await import(new URL('../../games/registry.js', import.meta.url).href);
