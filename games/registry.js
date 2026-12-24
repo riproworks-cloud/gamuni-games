@@ -113,17 +113,6 @@ export const GAMES = [
     tags: ['1回1〜3分', '3D'],
   },
   {
-    id: 'this-is-osanpo',
-    category: 'deep',
-    name: 'ThisIsOSANPO',
-    icon: '🐕',
-    mark: '犬',
-    added: '2026-12-19',
-    shot: false, // Unity build: no screenshot, the card shows the seal only
-    desc: '言うことを聞かない犬に振り回される、みんなでおさんぽ。PC向け。',
-    tags: ['協力', '1〜4人', 'PC向け'],
-  },
-  {
     id: 'loot-tower',
     category: 'long',
     name: '拾いすぎの塔',
@@ -652,5 +641,15 @@ export const GAMES = [
     added: '2026-12-22',
     desc: '2027年はひつじ年。20秒で年賀状に指でひつじを描く。くるくる線の数、大きさ、顔で採点して、新年の運勢が出る。',
     tags: ['AI試作', '20秒', 'お絵かき'],
+  },
+  {
+    id: 'this-is-osanpo',
+    category: 'baka',
+    name: 'ThisIsOSANPO',
+    icon: '🐕',
+    mark: '犬',
+    added: '2026-12-23',
+    desc: '言うことを聞かない犬を、相方とふたりで公園まで。よそ見と、おしりから飛んでくる物に注意。',
+    tags: ['1〜2分', '3D', '∞あり'],
   },
 ];

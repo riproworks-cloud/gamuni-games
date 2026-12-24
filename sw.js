@@ -3,7 +3,7 @@
 // Bump VERSION on every publish and never use a number twice: pages opened after the update are then new at once.
 // What earlier versions had stored stays as a spare that answers only when the network fails, so a game played
 // before still opens offline.
-const VERSION = 'v35';
+const VERSION = 'v36';
 const CACHE = `gamuni-${VERSION}`;
 const SHARED = 'gamuni-shared-1';
 const SHARED_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
@@ -63,8 +63,6 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const shared = SHARED_HOSTS.includes(url.host);
   if (req.method !== 'GET' || (!shared && url.origin !== location.origin)) return;
-  // Unity WebGL builds are large and cache themselves (IndexedDB); leave them to the network.
-  if (url.pathname.includes('/play/')) return;
   const stored = caches.open(shared ? SHARED : CACHE).then(async (cache) => ({ cache, cached: await cache.match(req) }));
   // <script> and @import ask without CORS; asking with it keeps the answers readable (opaque ones count as megabytes).
   const refresh = async (cache, cached) => {
