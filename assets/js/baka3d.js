@@ -399,12 +399,12 @@ export class Ragdoll {
   }
 }
 
-/** Fixed-timestep loop helper. tick(dt) runs at `hz`, draw(frameDt) once per frame. */
+/** Fixed-timestep loop helper. tick(dt) runs at `hz`, draw(frameDt) once per frame. Time stands still while a dialog (the help) is open. */
 export function loop(tick, draw, hz = 120) {
   const dt = 1 / hz;
   let acc = 0, last = performance.now();
   function frame(now) {
-    const fdt = Math.min(0.05, (now - last) / 1000);
+    const fdt = document.querySelector('dialog[open]') ? 0 : Math.min(0.05, (now - last) / 1000);
     last = now;
     acc += fdt;
     while (acc >= dt) { tick(dt); acc -= dt; }

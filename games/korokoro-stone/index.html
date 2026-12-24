@@ -23,6 +23,7 @@
   <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
   <style>
     .game-stage { padding: 0; position: relative; }
     #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
@@ -276,7 +277,7 @@
     function frame(now) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (state === 'run') step(dt);
+      if (state === 'run' && !document.querySelector('dialog[open]')) step(dt);
       if (state === 'over' && fall > 0) { fall += dt; stone.position.y -= dt * 8 * fall; }
       draw();
       requestAnimationFrame(frame);

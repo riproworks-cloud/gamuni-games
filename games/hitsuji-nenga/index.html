@@ -23,6 +23,7 @@
   <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
   <style>
     .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
     #card { width: min(92vw, 360px); aspect-ratio: 3 / 4; max-height: 54vh; touch-action: none; border-radius: var(--radius-s); background: #efe6d2; display: block; margin-top: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
@@ -130,7 +131,7 @@
 
     function loop(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (started && !over) {
+      if (started && !over && !document.querySelector('dialog[open]')) {
         t += dt;
         if (t >= LIMIT) { t = LIMIT; updateHud(); finish(); return; }
         updateHud();

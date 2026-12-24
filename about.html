@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#13111b">
   <title>このサイトについて - Gamuni Games</title>
-  <meta name="description" content="Gamuni Games の遊び方、記録の保存、プライバシー。">
+  <meta name="description" content="Gamuni Games の遊び方、記録の保存、プライバシー、権利表記。">
   <!-- share-card:start (written by tools/set-site-url.mjs) -->
   <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/about.html">
   <meta name="robots" content="noindex">
@@ -15,7 +15,7 @@
   <meta property="og:locale" content="ja_JP">
   <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/about.html">
   <meta property="og:title" content="このサイトについて - Gamuni Games">
-  <meta property="og:description" content="ガボールパッチや目のストレッチなど目と頭のケアと、すぐ終わるパズルやおバカなゲーム。スマホで片手で遊べます。">
+  <meta property="og:description" content="すぐ終わるパズル、じっくり遊ぶゲーム、おバカなゲーム。スマホで片手で遊べます。">
   <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/site.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -23,6 +23,12 @@
   <!-- share-card:end -->
   <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
+  <style>
+    .portal li { overflow-wrap: anywhere; margin-block: 8px; }
+    .license summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; }
+    .license div { padding: 4px 16px; border: 1px solid var(--c-line); font-size: .85rem; }
+  </style>
 </head>
 <body>
   <main class="portal" style="max-width:680px">
@@ -40,6 +46,29 @@
     <h2>プライバシー</h2>
     <p>広告とアクセス解析は使っていません。サイトは GitHub Pages に置き、文字の書体は Google Fonts から、3D のゲームを表示するプログラム（three.js）は cdnjs から読み込みます。このとき、お使いの端末の IP アドレスなどが GitHub、Google、cdnjs に伝わります。</p>
     <!-- When ads start (assets/js/ads.js), describe the ad network's cookies here first. -->
+
+    <h2 id="credits">権利表記</h2>
+    <p>このサイトでは次のプログラムと書体を使っています。それぞれの権利は下に記した著作権者にあります。</p>
+    <h3>プログラム（MIT License）</h3>
+    <ul>
+      <li><a href="https://github.com/mrdoob/three.js/tree/r128">three.js</a>（3D のゲームの表示）: <span lang="en">Copyright © 2010-2021 three.js authors</span></li>
+      <li><a href="https://github.com/dotnet/runtime">.NET</a> の System.Random（「メイキングバター」の乱数の処理）: <span lang="en">Copyright (c) .NET Foundation and Contributors</span></li>
+    </ul>
+    <details class="license">
+      <summary>MIT License の全文（英語）</summary>
+      <div lang="en">
+        <p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+        <p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+        <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+      </div>
+    </details>
+    <h3>書体（<a href="https://openfontlicense.org/open-font-license-official-text/">SIL Open Font License 1.1</a>）</h3>
+    <ul>
+      <li><a href="https://github.com/fontworks-fonts/DotGothic16">DotGothic16</a>: <span lang="en">Copyright 2020 The DotGothic16 Project Authors</span></li>
+      <li><a href="https://github.com/googlefonts/morisawa-biz-ud-gothic">BIZ UDPゴシック</a>: <span lang="en">Copyright 2022 The BIZ UDGothic Project Authors</span></li>
+      <li><a href="https://github.com/syakuzen/DelaGothic">Dela Gothic One</a>: <span lang="en">Copyright 2020 The Dela Gothic Project Authors</span></li>
+      <li><a href="https://github.com/googlefonts/zen-kakugothic">Zen Kaku Gothic New</a>: <span lang="en">Copyright 2022 The Zen Kaku Gothic Project Authors</span></li>
+    </ul>
   </main>
 </body>
 </html>

@@ -1,8 +1,9 @@
 /* Web fonts (Google Fonts): DotGothic16 (pixel) for headings, labels, buttons and numbers
    (its digits share one width, so running timers do not jitter); BIZ UDPGothic for body text.
    Japanese fonts are split by unicode-range, so a page only downloads the glyphs it uses.
+   Each page loads them with its own <link media="print" onload="this.media='all'">, which does not hold back the first
+   paint. Never @import them here: when Google Fonts does not answer, every page would stay blank.
    Offline or blocked: the local fallbacks in --font / --font-head are used. */
-@import url('https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=DotGothic16&display=swap');
 
 /* ==========================================================
    Design tokens: "night arcade" = neon street at night (glow, dark ground)

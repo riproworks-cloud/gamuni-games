@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>折り入って、お断りします - Gamuni Games</title>
+  <meta name="description" content="字の書かれた紙を折り、触れ合った字の力で頼みごとを断る。断るたびに字と道具が増える、1回10分ほどのローグライト。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/okotowari/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/okotowari/">
+  <meta property="og:title" content="折り入って、お断りします - Gamuni Games">
+  <meta property="og:description" content="紙を指で折ると、触れ合った字が働く。「断」と「間」で12件の頼みごとを断りきる。断るたびに字と道具が増えるローグライト。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/okotowari.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
+  <link rel="modulepreload" href="main.js">
+  <link rel="modulepreload" href="rules.js">
+  <link rel="modulepreload" href="data.js">
+  <link rel="modulepreload" href="art.js">
+  <style>
+    .game-stage { position: relative; gap: 6px; justify-content: flex-start; padding: 6px 12px; font-family: var(--font-head); }
+    .o-top, .o-foe, .o-sum, .o-tools, .o-do, .o-hint { width: 100%; max-width: 400px; }
+    .o-top { display: flex; align-items: center; gap: 8px; font-size: .84rem; white-space: nowrap; }
+    .o-hp { flex: 1; height: 10px; background: var(--c-rule); border: 1px solid var(--c-line); } .o-hp i { display: block; height: 100%; background: #7be08a; transition: width .25s; } .o-hp.is-low i { background: #ff6b5e; }
+    .o-foe { display: grid; grid-template-columns: 68px 1fr; gap: 8px; padding: 6px; background: var(--c-surface); border: 2px solid var(--c-line); }
+    #face { width: 68px; height: 68px; image-rendering: pixelated; background: #262139; }
+    .o-foe b { display: block; font-weight: 400; font-size: .92rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .o-foe small { display: block; min-height: 2.5em; font-family: var(--font); font-size: .72rem; line-height: 1.25; color: var(--c-muted); }
+    .o-sit { display: flex; align-items: center; gap: 6px; font-size: .78rem; color: #ffb09c; } .o-sit span:first-child { flex: 1; position: relative; height: 10px; background: var(--c-rule); border: 1px solid var(--c-line); }
+    .o-sit i, .o-sit u { position: absolute; left: 0; top: 0; bottom: 0; } .o-sit i { background: #ffd84a; } .o-sit u { background: #ff7a5c; }
+    .o-push { font-size: .8rem; color: var(--c-cursor); white-space: nowrap; }
+    #cv { flex: 1 1 0; min-height: 150px; width: 100%; max-width: 400px; touch-action: none; }
+    .o-hint { min-height: 2.5em; display: grid; place-items: center; font-family: var(--font); font-size: .78rem; line-height: 1.3; text-align: center; color: var(--c-text); }
+    .o-sum { display: flex; justify-content: space-around; padding: 6px 4px; font-size: .9rem; white-space: nowrap; background: var(--c-night); border: 2px solid var(--c-line); }
+    .o-sum .is-atk { color: #ff9a7c; } .o-sum .is-def { color: #6fe3d0; } .o-sum .is-hurt { color: #ff6b5e; }
+    .o-sum.is-win { border-color: var(--c-cursor); box-shadow: 0 0 10px color-mix(in srgb, var(--c-cursor) 60%, transparent); }
+    .o-tools { display: flex; gap: 6px; } .o-tools button { flex: 1; min-width: 0; min-height: 40px; padding: 0; font: inherit; font-size: 1rem; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-line); cursor: pointer; }
+    .o-tools button.is-none { color: var(--c-muted); border-style: dashed; } .o-tools .o-note { flex: 0 0 64px; font-size: .8rem; color: var(--c-accent); border-color: var(--c-accent); }
+    .o-do { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; } .o-do .btn { min-height: 46px; padding: 2px; font-size: .92rem; white-space: nowrap; } .o-do .btn:disabled { opacity: .4; }
+    .o-panel { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 14px; overflow-y: auto; background: rgba(12, 11, 18, .96); }
+    .o-panel::before, .o-panel::after { content: ''; margin-block: auto; } .o-panel[hidden] { display: none; }
+    .o-panel > * { flex: none; margin: 0; } .o-panel h2 { font-size: 1.1rem; font-weight: 400; text-align: center; color: var(--c-cyan); } .o-panel p { font-family: var(--font); font-size: .84rem; line-height: 1.6; text-align: center; }
+    .o-card { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: center; min-height: 64px; padding: 8px 10px; text-align: left; font: inherit; color: var(--c-text); background: var(--c-surface); border: 2px solid var(--c-frame); cursor: pointer; }
+    .o-card:active { background: var(--c-rule); } .o-card:disabled { opacity: .5; } .o-card i { display: grid; place-items: center; width: 46px; height: 46px; font-style: normal; font-size: 1.5rem; background: #f4ecd9; color: #2a2230; }
+    .o-card i.atk { color: #c93a1e; } .o-card i.def { color: #0c7a70; } .o-card i.sp { color: #6a3fb0; } .o-card i.is-tool { background: #33405c; color: #ffe9a0; }
+    .o-card b { display: block; font-weight: 400; font-size: .98rem; color: var(--c-cursor); } .o-card small { display: block; font-family: var(--font); font-size: .78rem; line-height: 1.4; } .o-card canvas { width: 46px; height: 46px; image-rendering: pixelated; background: #262139; }
+    dialog.o-book { width: min(94vw, 410px); max-height: 84dvh; overflow-y: auto; padding: 14px; color: var(--c-text); background: var(--c-surface); border: 3px solid var(--c-frame); } dialog.o-book::backdrop { background: rgba(8, 7, 14, .75); }
+    .o-book h2 { margin: 10px 0 6px; font-size: .95rem; font-weight: 400; color: var(--c-cyan); } .o-book h2:first-child { margin-top: 0; }
+    .o-book p { margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--c-line); font-family: var(--font); font-size: .8rem; line-height: 1.45; } .o-book p b { font-family: var(--font-head); font-weight: 400; color: var(--c-cursor); margin-right: .6em; } .o-book p.is-lock { color: var(--c-muted); }
+    .o-book .btn { position: sticky; bottom: 0; margin-top: 10px; }
+    .o-panel.is-full { gap: 5px; padding-block: 8px; } .is-full .o-card { min-height: 54px; padding-block: 3px; } .is-full p { line-height: 1.4; } .is-full .o-card + p { min-height: 2.8em; }
+    @media (max-height: 620px) { .game-stage { gap: 4px; } .o-foe { padding: 4px; } #face, .o-foe { --s: 60px; } #face { width: 60px; height: 60px; } .o-foe { grid-template-columns: 60px 1fr; } .o-hint { min-height: 2.4em; font-size: .74rem; } .o-sum { padding-block: 3px; } .o-do .btn { min-height: 44px; } }
+  </style>
+</head>
+<body class="game-page" data-cat="deep">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">折り入って、お断りします</h1>
+      <button class="icon-btn" type="button" data-action="help" aria-label="遊び方">？</button>
+    </header>
+    <main class="game-stage">
+      <div class="o-top"><span id="case"></span><span class="o-hp" id="hpBox"><i id="hpBar"></i></span><span class="num" id="hp"></span></div>
+      <div class="o-foe">
+        <canvas id="face" width="34" height="34" role="img" aria-label="頼みごとの相手"></canvas>
+        <div><b id="ask"></b><div class="o-sit"><span><i id="sitGo"></i><u id="sitBar"></u></span><span class="num" id="sit"></span></div><div class="o-push" id="push"></div><small id="trait"></small></div>
+      </div>
+      <canvas id="cv" role="img" aria-label="折る紙"></canvas>
+      <div class="o-hint" id="tip" role="status"></div>
+      <div class="o-sum" id="sum"></div>
+      <div class="o-tools" id="tools"></div>
+      <div class="o-do"><button class="btn" type="button" id="undo">ひらく</button><button class="btn" type="button" id="side" aria-pressed="false">裏を見る</button><button class="btn btn--primary" type="button" id="go">差し出す</button></div>
+      <div class="o-panel" id="panel" hidden></div>
+    </main>
+    <dialog class="o-book" id="book" aria-label="お断り帳"><div id="bookList"></div><button class="btn btn--primary btn--block" type="button" id="bookClose">とじる</button></dialog>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" type="button" data-action="retry"></button>
+        <div class="sheet__actions-row">
+          <button class="btn" type="button" data-action="share">結果をシェア</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>頼みごとが12件つづけて来ます。字の書かれた紙を折って、全部断ってください。気力がなくなると引き受けてしまいます。</p>
+      <p>紙の上で指を引くと、その向きに紙が折れます。長く引くと2列まとめて折れます。折れるのは1ターンに3回までで、「ひらく」を押せば何度でもやり直せます。決まったら「差し出す」を押してください。</p>
+      <p>折って触れ合った面の字だけが働きます。「断」は相手のしつこさをへらし、「間」は押しを防ぎます。同じ字どうしが触れると2倍。紙が重なった枚数でも力が増え、3枚以上で2倍、5枚以上で3倍、9枚以上で4倍になります。</p>
+      <p>働いた字は次のターンには使えません。全部を一度に使うか、次の押しのために残すかを選びます。相手の押しは、このターンの分と次のターンの分が見えています。</p>
+      <p>1件断るたびに、字や道具が手に入ります。字を書く場所は紙の表でも裏でもかまいません。紙の字を押すと説明が出ます。途中で閉じても続きから遊べます。</p>
+      <button class="btn btn--primary btn--block" type="button" data-action="close-help">紙を出す</button>
+    </dialog>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

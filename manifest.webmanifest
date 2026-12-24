@@ -1,7 +1,7 @@
 {
   "name": "Gamuni Games",
   "short_name": "Gamuni",
-  "description": "目と頭のケアと、すぐ遊べる小さなゲーム",
+  "description": "スマホですぐ遊べる小さなゲーム",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

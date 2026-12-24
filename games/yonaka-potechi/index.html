@@ -23,6 +23,7 @@
   <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
   <style>
     .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
     .count { font-size: 1.6rem; font-weight: 700; margin: 2px 0 4px; }
@@ -146,7 +147,7 @@
 
     function loop(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (started && !over) step(dt);
+      if (started && !over && !document.querySelector('dialog[open]')) step(dt);
       if (crunch > 0) crunch = Math.max(0, crunch - dt * 3);
       draw();
       if (!over) raf = requestAnimationFrame(loop);

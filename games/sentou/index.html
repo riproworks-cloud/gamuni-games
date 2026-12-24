@@ -23,6 +23,7 @@
   <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
   <style>
     .wrap { width: min(94vw, 400px); display: flex; flex-direction: column; gap: 8px; text-align: left; }
     .info { display: flex; justify-content: space-between; font-size: .85rem; }
@@ -173,7 +174,7 @@
 
     function loop(t) {
       const dt = Math.min(0.1, (t - last) / 1000); last = t;
-      if (d) { tick(FAST ? dt * 20 : dt); draw(); }
+      if (d && !document.querySelector('dialog[open]')) { tick(FAST ? dt * 20 : dt); draw(); }
       if (d) raf = requestAnimationFrame(loop);
     }
 

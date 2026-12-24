@@ -3,7 +3,7 @@
 // Bump VERSION on every publish and never use a number twice: pages opened after the update are then new at once.
 // What earlier versions had stored stays as a spare that answers only when the network fails, so a game played
 // before still opens offline.
-const VERSION = 'v38';
+const VERSION = 'v39';
 const CACHE = `gamuni-${VERSION}`;
 const SHARED = 'gamuni-shared-1';
 const SHARED_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];

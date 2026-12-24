@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Gamuni Games - 目と頭のケアと、すぐ遊べるゲーム</title>
-  <meta name="description" content="ガボールパッチや目のストレッチなど目と頭のケアと、すぐ終わるパズルやおバカなゲーム。スマホで片手で遊べます。">
+  <title>Gamuni Games - スマホですぐ遊べるゲーム</title>
+  <meta name="description" content="すぐ終わるパズル、じっくり遊ぶゲーム、おバカなゲーム。スマホで片手で遊べます。">
   <meta name="theme-color" content="#13111b">
   <meta name="color-scheme" content="dark">
   <!-- share-card:start (written by tools/set-site-url.mjs) -->
@@ -15,7 +15,7 @@
   <meta property="og:locale" content="ja_JP">
   <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/">
   <meta property="og:title" content="Gamuni Games">
-  <meta property="og:description" content="ガボールパッチや目のストレッチなど目と頭のケアと、すぐ終わるパズルやおバカなゲーム。スマホで片手で遊べます。">
+  <meta property="og:description" content="すぐ終わるパズル、じっくり遊ぶゲーム、おバカなゲーム。スマホで片手で遊べます。">
   <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/site.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -28,6 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
   <nav class="tabbar" aria-label="メニュー">
@@ -39,7 +40,7 @@
   <div class="portal">
     <header class="portal-header" id="top">
       <h1 class="logo"><span class="logo__seal" aria-hidden="true">遊</span>Gamuni<span class="logo__games">Games</span></h1>
-      <p class="tagline">目と頭のケアと、すぐ遊べるゲーム</p>
+      <p class="tagline">スマホですぐ遊べるゲーム</p>
     </header>
     <p class="greeting" id="greeting"></p>
 
@@ -79,7 +80,6 @@
 
     <footer class="portal-footer muted">
       <p>記録はこの端末の中だけに保存されます。</p>
-      <p class="note">まいにちケアは気分転換のためのゲームで、医療効果を保証するものではありません。</p>
       <p><a href="about.html">このサイトについて</a></p>
     </footer>
   </div>
@@ -282,7 +282,7 @@
       const dailies = GAMES.filter((g) => (g.category === 'care' || g.category === 'daily') && isOpen(g));
       const done = dailies.filter((g) => getDaily(g.id) != null).length;
       document.getElementById('today-progress').textContent =
-        done === dailies.length ? '今日のケアとパズルはすべて完了。また明日。' : `今日やったもの ${done} / ${dailies.length}`;
+        done === dailies.length ? '今日の分はすべて完了。また明日。' : `今日やったもの ${done} / ${dailies.length}`;
       markTabs();
     }
     addEventListener('hashchange', () => {

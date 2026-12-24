@@ -7,7 +7,7 @@
 <title>メイキングバター</title>
 <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: full-bleed 3D river, HUD styled as printed milk-bottle caps (paper white, cap blue, stamp red). Single deliberate look. */
 :root {
@@ -443,6 +443,23 @@ body.gp .keys .padKeys, body.gp .keys .touchKeys { display: none !important; }
   const lerp = (a, b, t) => f(a + (b - a) * f(clamp01(f(t))));
   const range = (r, t) => lerp(r.min, r.max, t);
   // System.Random with a seed (Knuth subtractive generator; the same in .NET and Mono)
+  // NetRandom follows System.Random of .NET (Random.CompatImpl.cs), used under the MIT License:
+  // Copyright (c) .NET Foundation and Contributors. All rights reserved.
+  //
+  // Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  // documentation files (the "Software"), to deal in the Software without restriction, including without
+  // limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+  // Software, and to permit persons to whom the Software is furnished to do so, subject to the following
+  // conditions:
+  //
+  // The above copyright notice and this permission notice shall be included in all copies or substantial portions
+  // of the Software.
+  //
+  // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+  // TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+  // THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+  // CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  // DEALINGS IN THE SOFTWARE.
   function NetRandom(seed) {
     const MBIG = 2147483647, MSEED = 161803398;
     const s = new Int32Array(56);

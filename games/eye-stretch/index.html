@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>目で追いかけっこ - Gamuni Games</title>
-  <meta name="description" content="動く点を目で追うだけの約70秒の目の体操。スマホやPCで疲れた目の小休憩に。">
+  <meta name="description" content="動く点を目だけで追いかける約70秒のゲーム。星に変わったらタップ。">
   <meta name="theme-color" content="#13111b">
   <!-- share-card:start (written by tools/set-site-url.mjs) -->
   <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/eye-stretch/">
@@ -14,7 +14,7 @@
   <meta property="og:locale" content="ja_JP">
   <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/eye-stretch/">
   <meta property="og:title" content="目で追いかけっこ - Gamuni Games">
-  <meta property="og:description" content="逃げる点を目だけで追いかける約70秒。スマホ疲れの小休憩に。">
+  <meta property="og:description" content="逃げる点を目だけで追いかける約70秒。星に変わったらタップ。">
   <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/eye-stretch.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -23,6 +23,7 @@
   <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
   <style>
     .arena {
       position: relative; width: 100%; flex: 1; min-height: 0;
@@ -72,7 +73,6 @@
       </div>
     </main>
     <p class="game-hint" id="hint"></p>
-    <p class="disclaimer">気分転換のための体操です。医療効果を保証するものではありません。</p>
 
     <div class="sheet-backdrop"></div>
     <section class="sheet" aria-live="polite">
@@ -93,10 +93,8 @@
     <dialog class="help">
       <h2>遊び方</h2>
       <p>画面の点が「左右」「上下」「ななめ」「円」「8の字」「近づく・離れる」の順に動きます。顔は動かさず、目だけで追いかけてください。最後に目を閉じて休みます。</p>
-      <p>ときどき点が星に変わります。変わったら画面のどこかをタップしてください。集中して見ていたかの目安になります。</p>
-      <h3>コツ</h3>
-      <p>画面から 30〜40cm 離し、肩の力を抜いて、ゆっくり呼吸しながら行いましょう。スマホやパソコンを長く見たあとの休憩におすすめです。</p>
-      <p class="note">目に痛みや不調があるとき、気分が悪くなったときはすぐにやめてください。</p>
+      <p>ときどき点が星に変わります。変わったら画面のどこかをタップしてください。タップできた星の数が記録です。</p>
+      <p class="note">目が痛いときや気分が悪いときは、遊ぶのをやめてください。</p>
       <button class="btn btn--primary btn--block" data-action="close-help">とじる</button>
     </dialog>
   </div>
@@ -117,15 +115,16 @@
       { name: 'ななめ', sub: '右上と左下、左上と右下', dur: 10, path: (t) => { const v = Math.sin((TAU * t) / 2.5); return t < 5 ? { x: v, y: -v } : { x: v, y: v }; } },
       { name: '円', sub: 'ゆっくり大きな円', dur: 10, path: (t) => { const a = (TAU * t) / 4 * (t < 5 ? 1 : -1); return { x: Math.cos(a), y: Math.sin(a) }; } },
       { name: '8の字', sub: '横向きの8の字', dur: 10, path: (t) => { const a = (TAU * t) / 5; return { x: Math.sin(a), y: Math.sin(2 * a) / 1.6 }; } },
-      { name: '近づく・離れる', sub: '大きさが変わる点にピントを合わせて', dur: 10, path: (t) => ({ x: 0, y: 0, s: 1.6 + 1.3 * Math.sin((TAU * t) / 4) }) },
-      { name: '目を閉じて休む', sub: 'ゆっくり呼吸。合図で目を開けます', dur: 8, rest: true },
+      { name: '近づく・離れる', sub: '大きさが変わる点を見つめて', dur: 10, path: (t) => ({ x: 0, y: 0, s: 1.6 + 1.3 * Math.sin((TAU * t) / 4) }) },
+      { name: '目を閉じて休む', sub: '合図で目を開けます', dur: 8, rest: true },
     ];
     const TOTAL = STEPS.reduce((a, s) => a + s.dur, 0);
 
     const $ = (id) => document.getElementById(id);
     const $arena = $('arena'), $dot = $('dot'), $step = $('step'), $msg = $('msg'), $bar = $('bar');
 
-    let raf = 0, startAt = 0, playing = false;
+    const AWAY = 1000; // ms without a frame: the page was hidden
+    let raf = 0, startAt = 0, last = 0, playing = false;
     let stars = [], hits = 0, falseTaps = 0, starOn = -1;
 
     function planStars() {
@@ -143,6 +142,8 @@
 
     let lastStep = -1;
     function frame(now) {
+      if (now - last > AWAY || document.querySelector('dialog[open]')) startAt += now - last; // hidden page (no frames) or open help: go on from where it stopped
+      last = now;
       const t = (now - startAt) / 1000;
       if (t >= TOTAL) return finish();
       $bar.style.width = `${(t / TOTAL) * 100}%`;
@@ -178,7 +179,7 @@
       $step.hidden = $dot.hidden = $('progress').hidden = false;
       stars = planStars(); hits = 0; falseTaps = 0; starOn = -1; lastStep = -1;
       playing = true;
-      startAt = performance.now();
+      startAt = last = performance.now();
       raf = requestAnimationFrame(frame);
     }
 
@@ -202,10 +203,10 @@
       const firstToday = !getDaily(ID);
       const rec = recordPlay(ID, { mode: 'daily', score: hits, lowerIsBetter: false, detail: { stars: stars.length, falseTaps } });
       showResult({
-        title: firstToday ? '今日のケア完了' : 'おつかれさまでした',
+        title: firstToday ? '今日のスタンプ獲得' : 'おつかれさまでした',
         score: `★ ${hits} / ${stars.length}`,
-        sub: '目を開けて、遠くの景色を少し眺めてみましょう。',
-        shareText: `${shareHeader(NAME)}\n🌀 ストレッチ完了 ⭐${hits}/${stars.length}`,
+        sub: rec.isNewBest ? '自己ベスト！' : `ベスト ★ ${rec.best}`,
+        shareText: `${shareHeader(NAME)}\n🌀 追いかけた星 ⭐${hits}/${stars.length}`,
         retryLabel: 'もう一回',
         onRetry: reset,
       });

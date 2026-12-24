@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>しましま捜査線 - Gamuni Games</title>
-  <meta name="description" content="見本と同じしま模様（ガボールパッチ）を探す、毎日2分の目のトレーニングゲーム。">
+  <meta name="description" content="見本と同じしま模様を探す、約2分のゲーム。">
   <meta name="theme-color" content="#13111b">
   <!-- share-card:start (written by tools/set-site-url.mjs) -->
   <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/gabor/">
@@ -14,7 +14,7 @@
   <meta property="og:locale" content="ja_JP">
   <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/gabor/">
   <meta property="og:title" content="しましま捜査線 - Gamuni Games">
-  <meta property="og:description" content="見本と同じしま模様（ガボールパッチ）を探す、目のトレーニング。進むほど模様が薄くなる。">
+  <meta property="og:description" content="見本と同じしま模様を探す10問。進むほど模様が薄くなる。">
   <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/gabor.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -23,6 +23,7 @@
   <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
   <style>
     :root { --patch-bg: rgb(128, 128, 128); }
     .hud { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 400px; margin-bottom: 10px; }
@@ -80,7 +81,6 @@
       </div>
     </main>
     <p class="game-hint" id="hint"></p>
-    <p class="disclaimer">気分転換のためのゲームです。医療効果を保証するものではありません。</p>
 
     <div class="sheet-backdrop"></div>
     <section class="sheet" aria-live="polite">
@@ -102,11 +102,9 @@
       <h2>遊び方</h2>
       <p>上の見本と同じ向き・同じ細かさのしま模様を、下の 16 個の中からすべてタップしてください。全部見つけると次の問題に進みます。</p>
       <p>違う模様を押すとミスになります。10 問のタイムとミスの数が記録です。その日の 1 回目でスタンプが付きます。</p>
-      <h3>ガボールパッチとは</h3>
-      <p>しま模様の端をぼかした図形で、ものの見え方を調べる研究で使われてきました。じっと見比べて違いを探すことが、目と頭の体操になります。</p>
       <h3>コツ</h3>
-      <p>画面から 30〜40cm ほど離し、明るい場所で遊びましょう。まず「しまの向き」で候補を絞り、次に「しまの細かさ」を見比べると速く見つかります。</p>
-      <p class="note">目に痛みや不調があるときは遊ばず、眼科医に相談してください。</p>
+      <p>まず「しまの向き」で候補を絞り、次に「しまの細かさ」を見比べると速く見つかります。</p>
+      <p class="note">目が痛いときや気分が悪いときは、遊ぶのをやめてください。</p>
       <button class="btn btn--primary btn--block" data-action="close-help">とじる</button>
     </dialog>
   </div>
@@ -127,7 +125,7 @@
     const $board = $('board'), $hint = $('hint');
 
     let rand = Math.random;
-    let round = 0, misses = 0, left = 0, startAt = 0, raf = 0, playing = false;
+    let round = 0, misses = 0, left = 0, startAt = 0, last = 0, raf = 0, playing = false;
 
     // ---------- rendering ----------
     function drawGabor(canvas, { angle, freq, contrast, phase }) {
@@ -193,6 +191,8 @@
     }
 
     function tick(now) {
+      if (document.querySelector('dialog[open]')) startAt += now - last; // the clock stands still while the help is open
+      last = now;
       $('time').textContent = ((now - startAt) / 1000).toFixed(1);
       raf = requestAnimationFrame(tick);
     }
@@ -206,7 +206,7 @@
       $('sample').hidden = false;
       $hint.textContent = '';
       newRound();
-      startAt = performance.now();
+      startAt = last = performance.now();
       raf = requestAnimationFrame(tick);
     }
 
@@ -241,7 +241,7 @@
       const sec = (total / 1000).toFixed(1);
       const eyes = misses === 0 ? '🌟' : misses <= 3 ? '🟢' : '🟡';
       showResult({
-        title: firstToday ? '今日のケア完了' : 'おつかれさまでした',
+        title: firstToday ? '今日のスタンプ獲得' : 'おつかれさまでした',
         score: `${sec} 秒`,
         sub: `ミス ${misses} 回` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${(rec.best / 1000).toFixed(1)} 秒`),
         shareText: `${shareHeader(NAME)}\n👁️ ${ROUNDS}問 ⏱${sec}s ${eyes}ミス${misses}`,
