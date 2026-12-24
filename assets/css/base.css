@@ -31,6 +31,7 @@
   --c-deep: #ffa04d;        /* neon orange */
   --c-long: #b994ff;        /* neon violet */
   --c-baka: #ff7ad6;        /* neon magenta */
+  --c-endless: #4dffb8;     /* neon mint */
   --c-accent: var(--c-brand);   /* overridden per category via [data-cat] */
   --c-accent-soft: color-mix(in srgb, #ff4f9a 16%, #1c1a28);
   --c-accent-ink: #13111b;      /* text on a neon fill */
@@ -393,6 +394,7 @@ dialog[open] > .btn.btn--block::after {
 [data-cat="deep"]  { --c-accent: var(--c-deep);  --c-accent-soft: color-mix(in srgb, #ffa04d 15%, #1c1a28); }
 [data-cat="long"]  { --c-accent: var(--c-long);  --c-accent-soft: color-mix(in srgb, #b994ff 15%, #1c1a28); }
 [data-cat="baka"]  { --c-accent: var(--c-baka);  --c-accent-soft: color-mix(in srgb, #ff7ad6 15%, #1c1a28); }
+[data-cat="endless"] { --c-accent: var(--c-endless); --c-accent-soft: color-mix(in srgb, #4dffb8 15%, #1c1a28); }
 h1, h2, h3, .section-title, .game-bar__title { font-family: var(--font-head); }
 /* Proportional kana spacing for short UI text (headings, labels, buttons); body text keeps full-width spacing. */
 h1, h2, h3, .logo, .greeting, .tabbar, .btn, .badge, .game-card__name, .game-card__tags,
