@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>値札、見えてますよ - Gamuni Games</title>
+  <meta name="description" content="贈り物の値札シールを、指でゆっくり引いてはがす。急ぐと破れて値段が残る。60秒で5個。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/nefuda/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/nefuda/">
+  <meta property="og:title" content="値札、見えてますよ - Gamuni Games">
+  <meta property="og:description" content="贈り物の値札シールを、指でゆっくり引いてはがす。急ぐと破れて値段が残る。60秒で5個、バレずに渡せる？">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/nefuda.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
+  <style>
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    .kind { font-size: 1.05rem; margin: 4px 0; text-align: center; }
+    .table { position: relative; width: min(92vw, 380px, calc((100dvh - 285px) * 1.15)); }
+    #board { display: block; width: 100%; aspect-ratio: 600 / 520; touch-action: none; background: var(--c-surface); border: 1px solid var(--c-line); }
+    .pull { width: 100%; margin: 8px 0 0; display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+    .pull__bar { flex: 1; height: 12px; border: 1px solid var(--c-line); background: var(--c-night); }
+    .pull__bar i { display: block; height: 100%; width: 0; background: var(--c-good); }
+    .say { position: absolute; left: 6px; right: 6px; bottom: 6px; padding: 8px 10px; background: var(--c-night); border: 2px solid var(--c-frame); color: var(--c-text); font-size: .95rem; line-height: 1.5; text-align: left; pointer-events: none; }
+    .say b { color: var(--c-cursor); font-weight: 400; }
+    .say[hidden] { display: none; }
+    #give { margin-top: 8px; min-height: 44px; min-width: 200px; }
+  </style>
+</head>
+<body class="game-page" data-cat="daily">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">値札、見えてますよ</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="info"><span><span class="num" id="no">1</span> / 5 個目</span><span>きれい度 <b class="num" id="clean">0%</b></span><span>のこり <b class="num" id="time">60.0</b> 秒</span></div>
+      <p class="kind" id="kind"></p>
+      <div class="table">
+        <canvas id="board" width="600" height="520" aria-label="値札の角を指で引いてはがす"></canvas>
+        <div class="say" id="say" aria-live="polite" hidden></div>
+      </div>
+      <div class="pull"><span>破れそう度</span><div class="pull__bar"><i id="pull"></i></div></div>
+      <button class="btn" id="give">これで渡す</button>
+    </main>
+    <p class="game-hint" id="hint">○の角をつまんで、矢印の方へゆっくり引く</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>贈り物に値札が付いたままです。相手が来るまでの 60 秒で、5 個ぶんはがします。</p>
+      <p>値札の角の ○ を指でつまみ、矢印の方へゆっくり引きます。急に引くと「破れそう度」が上がり、いっぱいになると紙が破れて残ります。色の濃い所はのりが強いので、手前で遅くします。</p>
+      <p>破れて残った紙は、指でこすると少しずつ取れます。角は 4 つあり、どこからでもはがせます。</p>
+      <p>まん中の値段が残ったまま渡すと、相手にバレます。急ぐときは「これで渡す」で次へ進めます。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'nefuda';
+    const NAME = '値札、見えてますよ';
+    const TIME = 60;
+    const CW = 600, CH = 520;
+    const CURL = 0.45;   // how far the flap reaches past the fold, as a share of the peeled length
+    const STEP = 8;      // sampling grid of the sticker
+    const LIMIT = 62;    // stretch (canvas units) that tears plain paper
+    const RATE = 1.2;    // fold speed per unit of stretch on plain glue
+    const HANDLE_R = 75;
+
+    const $ = (id) => document.getElementById(id);
+    const cv = $('board'), ctx = cv.getContext('2d');
+    const FONT = '"DotGothic16", "BIZ UDPGothic", sans-serif';
+
+    // One entry per gift, in play order. paper: tear strength, glue: strength of the dark patches.
+    const KINDS = [
+      { name: 'ふつうの値札', w: 270, h: 165, paper: 1, glue: 2.2, blobs: 1, slits: 0, paperColor: '#fffdf4' },
+      { name: '日に焼けた値札（破れやすい）', w: 270, h: 165, paper: 0.78, glue: 2.2, blobs: 1, slits: 0, paperColor: '#f3e2b3' },
+      { name: '切れ込み入りの値札', w: 290, h: 175, paper: 1, glue: 2.1, blobs: 1, slits: 3, paperColor: '#fffdf4' },
+      { name: '強力のりの値札', w: 290, h: 175, paper: 1, glue: 3.4, blobs: 3, slits: 0, paperColor: '#fff3a8' },
+      { name: '特売の大きな値札', w: 330, h: 205, paper: 0.92, glue: 2.8, blobs: 2, slits: 3, paperColor: '#ffe45c' },
+    ];
+    const GIFTS = [
+      { name: 'マグカップ', price: '480円', draw: drawMug },
+      { name: '写真集', price: '半額 750円', draw: drawBook },
+      { name: 'クッキー缶', price: '処分 298円', draw: drawTin },
+      { name: '写真立て', price: '110円', draw: drawFrame },
+      { name: '入浴剤セット', price: 'B級品 350円', draw: drawBox },
+    ];
+    const PEOPLE = ['母', '友だち', '上司', 'おばさん', '先輩'];
+    const SAY_CLEAN = ['わあ、いいものを。高かったでしょう？', '値段が気になるけど、聞かないでおくね', 'こんな立派なもの、もらっていいの？'];
+    const SAY_STICKY = ['ありがとう。なんかベタベタするけど', 'ここ、何かはがした？', 'うれしい。紙くずも付いてきた'];
+
+    let order, idx, results, left, started, busy, held, rubbing, st, falling, tension, shake, saidAt;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const mix = (a) => a.map((v) => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+
+    // ---------- sticker ----------
+    function makeSticker(kind, gift) {
+      const { w, h } = kind;
+      const diag = Math.hypot(w, h);
+      const corners = [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => {
+        const dx = (w / 2 - x) / (diag / 2), dy = (h / 2 - y) / (diag / 2);
+        return { x, y, dx, dy, s: 0, s0: 0, front: null };
+      });
+      const blobs = Array.from({ length: kind.blobs }, () => ({ x: rnd(w * .2, w * .8), y: rnd(h * .2, h * .8), r: rnd(34, 50) }));
+      const slits = Array.from({ length: kind.slits }, (_, i) => {
+        const x = w * (i + 1) / (kind.slits + 1) + rnd(-14, 14), y = rnd(h * .3, h * .7), a = rnd(-.7, .7), l = h * .24;
+        return [x - Math.sin(a) * l, y - Math.cos(a) * l, x + Math.sin(a) * l, y + Math.cos(a) * l];
+      });
+      const s = { kind, gift, w, h, corners, blobs, slits, rot: rnd(-.16, .16), pts: [] };
+      for (let y = STEP / 2; y < h; y += STEP) for (let x = STEP / 2; x < w; x += STEP) {
+        const strong = blobs.some((b) => Math.hypot(x - b.x, y - b.y) < b.r);
+        s.pts.push({ x, y, glue: strong ? kind.glue : 1, on: true, price: isPrice(s, x, y) });
+      }
+      s.art = paintSticker(s);
+      s.res = document.createElement('canvas'); s.res.width = w; s.res.height = h;
+      s.rc = s.res.getContext('2d', { willReadFrequently: true });
+      s.hasRes = false;
+      corners.forEach((_, i) => refreshFront(s, i));
+      measure(s);
+      return s;
+    }
+    const isPrice = (s, x, y) => Math.abs(x - s.w / 2) < s.w * .36 && Math.abs(y - s.h * .52) < s.h * .2;
+    const along = (c, x, y) => (x - c.x) * c.dx + (y - c.y) * c.dy;
+    const across = (c, x, y) => -(x - c.x) * c.dy + (y - c.y) * c.dx;
+
+    function paintSticker(s) {
+      const { w, h, kind, gift } = s;
+      const m = document.createElement('canvas'); m.width = w; m.height = h;
+      const c = m.getContext('2d');
+      c.fillStyle = kind.paperColor; c.fillRect(0, 0, w, h);
+      for (const b of s.blobs) {
+        const g = c.createRadialGradient(b.x, b.y, b.r * .3, b.x, b.y, b.r);
+        g.addColorStop(0, 'rgba(150,105,30,.42)'); g.addColorStop(.8, 'rgba(150,105,30,.3)'); g.addColorStop(1, 'rgba(150,105,30,0)');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+      }
+      c.fillStyle = '#c8202f'; c.fillRect(0, 0, w, h * .2);
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#fff'; c.font = `${h * .13}px ${FONT}`; c.fillText('がむに商店', w / 2, h * .105);
+      c.fillStyle = '#1c1420';
+      let size = h * .34; c.font = `${size}px ${FONT}`;
+      const tw = c.measureText(gift.price).width;
+      if (tw > w * .84) { size *= w * .84 / tw; c.font = `${size}px ${FONT}`; }
+      c.fillText(gift.price, w / 2, h * .53);
+      for (let x = w * .2; x < w * .8; x += 7) c.fillRect(x, h * .78, (x * 7919 % 4) + 1.5, h * .14);
+      c.strokeStyle = 'rgba(60,40,60,.75)'; c.lineWidth = 3; c.setLineDash([7, 4]);
+      for (const [a, b, x, y] of s.slits) { c.beginPath(); c.moveTo(a, b); c.lineTo(x, y); c.stroke(); }
+      return m;
+    }
+
+    // Stuck points in a thin band just past the fold of corner i: their middle, glue strength and width.
+    function refreshFront(s, i) {
+      const c = s.corners[i];
+      for (let guard = 0; guard < 2; guard++) {
+        let n = 0, lat = 0, glue = 0, next = Infinity;
+        for (const p of s.pts) {
+          if (!p.on) continue;
+          const u = along(c, p.x, p.y);
+          if (u < c.s + 12) { n++; lat += across(c, p.x, p.y); glue += p.glue; }
+          if (u < next) next = u;
+        }
+        if (n) { c.front = { lat: lat / n, glue: glue / n, width: n * STEP * STEP / 12 }; return; }
+        if (next === Infinity) { c.front = null; return; }
+        c.s = next - 1; // other corners already took this part: jump to the paper that is left
+      }
+    }
+    function lift(s, i) {
+      const c = s.corners[i];
+      for (const p of s.pts) if (p.on && along(c, p.x, p.y) < c.s) p.on = false;
+    }
+    function measure(s) {
+      let stuck = 0, price = 0, priceAll = 0;
+      const d = s.hasRes ? s.rc.getImageData(0, 0, s.w, s.h).data : null;
+      let rest = 0;
+      for (const p of s.pts) {
+        const r = d && d[(Math.floor(p.y) * s.w + Math.floor(p.x)) * 4 + 3] > 80;
+        if (p.on) stuck++; else if (r) rest++;
+        if (p.price) { priceAll++; if (p.on || r) price++; }
+      }
+      s.stuck = stuck / s.pts.length; s.rest = rest / s.pts.length;
+      s.clean = 1 - s.stuck - s.rest;
+      s.seen = price / priceAll > .3;
+      if (!stuck && !rest && s.hasRes) { s.rc.clearRect(0, 0, s.w, s.h); s.hasRes = false; }
+    }
+
+    function bandPath(k, c, a, b) {
+      const far = 700, nx = -c.dy, ny = c.dx;
+      const x0 = c.x + c.dx * a, y0 = c.y + c.dy * a, x1 = c.x + c.dx * b, y1 = c.y + c.dy * b;
+      k.beginPath();
+      k.moveTo(x0 + nx * far, y0 + ny * far); k.lineTo(x1 + nx * far, y1 + ny * far);
+      k.lineTo(x1 - nx * far, y1 - ny * far); k.lineTo(x0 - nx * far, y0 - ny * far); k.closePath();
+    }
+
+    function tear(s, i) {
+      const c = s.corners[i], f = c.front, k = s.rc;
+      const t = rnd(24, 38) / Math.sqrt(s.kind.paper), hw = Math.min(f.width / 2 + 8, rnd(50, 85));
+      const mid = f.lat + rnd(-.5, .5) * Math.max(0, f.width / 2 - hw);
+      k.save();
+      s.corners.forEach((o, j) => { if (j !== i) { bandPath(k, o, o.s, 2000); k.clip(); } });
+      // A ragged strip of paper stays behind.
+      k.beginPath();
+      const at = (u, v) => k.lineTo(c.x + c.dx * u - c.dy * v, c.y + c.dy * u + c.dx * v);
+      for (let v = -hw; v <= hw; v += 9) at(c.s + rnd(-3, 5), mid + v);
+      for (let v = hw; v >= -hw; v -= 9) at(c.s + t * (1 - Math.abs(v / hw) ** 3 * .6) + rnd(-6, 4), mid + v);
+      k.closePath(); k.clip();
+      k.drawImage(s.art, 0, 0);
+      k.fillStyle = 'rgba(255,255,255,.35)'; k.fillRect(0, 0, s.w, s.h);
+      k.restore();
+      s.hasRes = true;
+      drop(s, i);
+      c.s += t; c.s0 = c.s;
+      lift(s, i); s.corners.forEach((_, j) => refreshFront(s, j));
+      held = null; tension = 0; shake = 1;
+      vibrate([30, 20, 50]);
+      saidAt = { text: 'ビリッ', t: .8, x: c.x + c.dx * c.s - c.dy * mid, y: c.y + c.dy * c.s + c.dx * mid };
+      $('hint').textContent = '破れた！ 残った紙は指でこすると取れる';
+      measure(s);
+    }
+    // The loose flap falls off the table.
+    function drop(s, i) {
+      const c = s.corners[i];
+      const size = Math.min(120, (c.s - c.s0) * .8);
+      if (size > 8) falling.push({ x: c.x + c.dx * c.s, y: c.y + c.dy * c.s, r: size / 2, vy: -120, vx: rnd(-80, 80), a: rnd(0, 6), t: 0, rot: s.rot });
+    }
+
+    // ---------- play ----------
+    function strength(s, c) {
+      let k = s.kind.paper * (.62 + .38 * Math.min(1, c.front.width / 130));
+      for (const [ax, ay, bx, by] of s.slits) {
+        const u = along(c, ax, ay), v = along(c, bx, by);
+        if (c.s > Math.min(u, v) - 5 && c.s < Math.max(u, v) + 5) { k *= .62; break; }
+      }
+      return LIMIT * k;
+    }
+    const tipOf = (c) => c.s + CURL * (c.s - c.s0);
+    function handles(s) {
+      return s.corners.map((c, i) => c.front && { i, x: c.x + c.dx * tipOf(c) - c.dy * c.front.lat, y: c.y + c.dy * tipOf(c) + c.dx * c.front.lat }).filter(Boolean);
+    }
+
+    let measureT = 0;
+    function update(dt) {
+      falling.forEach((f) => { f.t += dt; f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += 4 * dt; });
+      falling = falling.filter((f) => f.t < 1.2);
+      shake = Math.max(0, shake - dt * 4);
+      if (saidAt && (saidAt.t -= dt) <= 0) saidAt = null;
+      if (!started || busy) return;
+      left = Math.max(0, left - dt);
+      const s = st;
+      if (held) {
+        const c = s.corners[held.i];
+        const px = held.x - held.gx, py = held.y - held.gy;
+        const stretch = Math.max(0, held.tip + px * c.dx + py * c.dy - tipOf(c));
+        const side = -px * c.dy + py * c.dx;
+        const limit = strength(s, c);
+        const want = Math.hypot(stretch, side * .1) / limit;
+        tension = stretch > 0 ? want : 0;
+        if (tension >= 1) tear(s, held.i);
+        else if (stretch > 0) {
+          c.s += stretch * RATE / c.front.glue * dt;
+          lift(s, held.i);
+          s.corners.forEach((_, j) => refreshFront(s, j));
+          if (tension > .75 && !saidAt) { saidAt = { text: 'ミシッ', t: .35, x: s.w / 2, y: -26 }; vibrate(8); }
+          if (!c.front) { drop(s, held.i); held = null; vibrate(20); s.corners.forEach((o) => { o.s0 = o.s; }); }
+        }
+      } else tension = Math.max(0, tension - dt * 5);
+      if (rubbing && rubbing.moved > 0) rub(s, dt);
+      if ((measureT -= dt) <= 0) { measureT = .1; measure(s); }
+      if (left <= 0) { timeUp(); return; }
+      if (s.clean >= .995) give();
+      else if (!s.stuck && s.rest && !held) $('hint').textContent = '残った紙を指でこすって取る';
+    }
+    // Rubbing works by time spent on a spot, so wild scribbling is not faster than steady strokes.
+    function rub(s, dt) {
+      const r = rubbing, n = Math.max(1, Math.ceil(Math.hypot(r.x - r.px, r.y - r.py) / 14));
+      const k = s.rc;
+      k.save(); k.globalCompositeOperation = 'destination-out';
+      for (let i = 1; i <= n; i++) {
+        const x = r.px + (r.x - r.px) * i / n, y = r.py + (r.y - r.py) * i / n;
+        k.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt * 3.5 / Math.sqrt(n))})`;
+        k.beginPath(); k.arc(x, y, 28, 0, 7); k.fill();
+      }
+      k.restore();
+      r.px = r.x; r.py = r.y; r.moved = 0;
+    }
+
+    function give() {
+      if (busy) return;
+      started = true; busy = true; held = null; rubbing = null; tension = 0;
+      measure(st);
+      const r = { clean: st.clean, seen: st.seen, price: st.gift.price };
+      results.push(r);
+      const who = PEOPLE[idx], pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const line = r.seen ? `これ、${r.price}って書いてあるけど` : r.clean > .97 ? pick(SAY_CLEAN) : pick(SAY_STICKY);
+      const say = $('say');
+      say.textContent = `${who}「${line}」 `;
+      const b = document.createElement('b'); b.textContent = r.seen ? '値段がバレた' : `きれい度 ${Math.round(r.clean * 100)}%`;
+      say.append(b); say.hidden = false;
+      vibrate(r.seen ? 40 : [15, 30, 15]);
+      later(() => { idx++; idx < KINDS.length ? nextGift() : finish(); }, 1700);
+    }
+    function timeUp() {
+      measure(st);
+      results.push({ clean: st.clean, seen: st.seen });
+      while (results.length < KINDS.length) results.push({ clean: 0, seen: true });
+      busy = true; held = null; rubbing = null;
+      const say = $('say'); say.textContent = '相手が来た！ 残りはそのまま渡した。'; say.hidden = false;
+      later(finish, 1300);
+    }
+    let timer = 0;
+    function later(fn, ms) { clearTimeout(timer); timer = setTimeout(fn, ms); }
+
+    function nextGift() {
+      busy = false; held = null; rubbing = null; falling = []; tension = 0; shake = 0; saidAt = null;
+      st = makeSticker(KINDS[idx], order[idx]);
+      $('say').hidden = true;
+      $('no').textContent = idx + 1;
+      $('kind').textContent = KINDS[idx].name;
+      $('hint').textContent = idx === 2 ? '点線の切れ込みは破れやすい。通る間はゆっくり' : idx === 1 ? '紙が弱っている。いつもより遅く引く' : '○の角をつまんで、矢印の方へゆっくり引く';
+    }
+    function reset() {
+      clearTimeout(timer);
+      order = mix(GIFTS); idx = 0; results = []; left = TIME; started = false;
+      nextGift();
+    }
+
+    function finish() {
+      const avg = results.reduce((a, r) => a + r.clean, 0) / results.length * 100;
+      const bonus = avg >= 90 ? Math.floor(left) : 0; // time only counts when the work is clean
+      const score = Math.round(avg) + bonus;
+      const ok = results.filter((r) => !r.seen).length;
+      const rec = recordPlay(ID, { mode: 'free', score });
+      const title = ok < 1 ? '値段も贈る人' : ok < 3 ? '正直すぎる人' : ok < 5 ? 'だいたい隠せた人' : avg < 90 ? 'ベタベタの贈り主' : score < 110 ? 'はがし上手' : '値札はがし名人';
+      const marks = results.map((r) => (r.seen ? '😅' : r.clean > .97 ? '🎁' : '🩹')).join('');
+      showResult({
+        title,
+        score: `${score} 点`,
+        sub: `きれい度 ${Math.round(avg)}%${bonus ? ` ＋ のこり ${bonus} 秒` : ''}` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best} 点`),
+        shareText: `Gamuni ${NAME}\n${marks}\n5個中${ok}個、値段がバレずに渡せた\n${score}点「${title}」`,
+        onRetry: reset,
+      });
+    }
+
+    // ---------- input ----------
+    function toLocal(e) {
+      const r = cv.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width * CW - CW / 2, y = (e.clientY - r.top) / r.height * CH - CH / 2;
+      const c = Math.cos(-st.rot), n = Math.sin(-st.rot);
+      return { x: x * c - y * n + st.w / 2, y: x * n + y * c + st.h / 2 };
+    }
+    let pid = null;
+    cv.addEventListener('pointerdown', (e) => {
+      if (busy || pid !== null) return;
+      pid = e.pointerId; try { cv.setPointerCapture(pid); } catch { /* synthetic events have no active pointer */ }
+      started = true;
+      const p = toLocal(e);
+      const near = handles(st).map((h) => ({ ...h, d: Math.hypot(h.x - p.x, h.y - p.y) })).sort((a, b) => a.d - b.d)[0];
+      if (near && near.d < HANDLE_R) held = { i: near.i, gx: p.x, gy: p.y, x: p.x, y: p.y, tip: tipOf(st.corners[near.i]) };
+      else rubbing = { x: p.x, y: p.y, px: p.x, py: p.y, moved: 0 };
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== pid) return;
+      const p = toLocal(e);
+      if (held) { held.x = p.x; held.y = p.y; }
+      else if (rubbing) { rubbing.moved += Math.hypot(p.x - rubbing.x, p.y - rubbing.y); rubbing.x = p.x; rubbing.y = p.y; }
+    });
+    const up = (e) => { if (e.pointerId === pid) { pid = null; held = null; rubbing = null; } };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    $('give').addEventListener('click', give);
+
+    // ---------- drawing ----------
+    function rr(x, y, w, h, r, color) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); if (color) { ctx.fillStyle = color; ctx.fill(); } }
+    function drawMug() {
+      ctx.lineWidth = 34; ctx.strokeStyle = '#2f7f8f'; ctx.beginPath(); ctx.arc(208, 0, 62, -1.5, 1.5); ctx.stroke();
+      rr(-225, -190, 430, 390, 34, '#3a99ab');
+      rr(-225, -190, 430, 34, 17, '#27606d');
+      rr(-205, -140, 22, 300, 11, 'rgba(255,255,255,.22)');
+    }
+    function drawBook() {
+      rr(-215, -225, 440, 450, 6, '#d9d2c2'); rr(-225, -230, 435, 450, 6, '#7a3f8f');
+      rr(-225, -230, 34, 450, 4, '#5a2b6c');
+      ctx.fillStyle = '#f0d9ff'; ctx.textAlign = 'center'; ctx.font = `40px ${FONT}`; ctx.fillText('ねこの寝顔', 10, -165);
+      rr(-150, 165, 320, 5, 0, '#c79be0');
+    }
+    function drawTin() {
+      rr(-240, -190, 480, 385, 26, '#a8323f'); rr(-240, -190, 480, 70, 26, '#c94a55');
+      ctx.fillStyle = '#ffd9a0'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(-208 + i * 52, 165, 12, 0, 7); ctx.fill(); }
+      ctx.textAlign = 'center'; ctx.font = `34px ${FONT}`; ctx.fillText('COOKIES', 0, -143);
+    }
+    function drawFrame() {
+      rr(-245, -210, 490, 420, 6, '#8a5a34'); rr(-215, -180, 430, 360, 2, '#4f7fb8');
+      ctx.fillStyle = '#3f7a4a'; ctx.beginPath(); ctx.moveTo(-215, 180); ctx.lineTo(-215, 90); ctx.lineTo(-80, 10); ctx.lineTo(40, 100); ctx.lineTo(130, 40); ctx.lineTo(215, 110); ctx.lineTo(215, 180); ctx.fill();
+      ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(165, -130, 28, 0, 7); ctx.fill();
+    }
+    function drawBox() {
+      rr(-250, -185, 500, 370, 8, '#3d8f6a');
+      rr(-250, -185, 500, 48, 8, '#2c6a4e'); rr(-250, 137, 500, 48, 8, '#2c6a4e');
+      ctx.fillStyle = '#d8ffe9'; ctx.textAlign = 'center'; ctx.font = `30px ${FONT}`; ctx.fillText('ゆず・ひのき・草津', 0, -150);
+    }
+
+    function render(now) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, CW, CH);
+      ctx.translate(CW / 2 + Math.sin(now / 18) * shake * 7, CH / 2);
+      ctx.textBaseline = 'middle';
+      st.gift.draw();
+      const s = st;
+      ctx.rotate(s.rot); ctx.translate(-s.w / 2, -s.h / 2);
+      // faint glue mark where the sticker was
+      ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(0, 0, s.w, s.h);
+      if (s.hasRes) ctx.drawImage(s.res, 0, 0);
+      if (s.stuck > 0) {
+        ctx.save();
+        for (const c of s.corners) { bandPath(ctx, c, c.s, 2000); ctx.clip(); }
+        ctx.drawImage(s.art, 0, 0);
+        ctx.restore();
+      }
+      s.corners.forEach((c, i) => { if (c.front && c.s - c.s0 > 1) drawFlap(s, c, held?.i === i ? tension : 0, i); });
+      for (const f of falling) {
+        ctx.save(); ctx.globalAlpha = 1 - f.t / 1.2; ctx.translate(f.x, f.y); ctx.rotate(f.a);
+        ctx.fillStyle = '#e9e4d6'; ctx.beginPath(); ctx.moveTo(-f.r, -f.r * .5); ctx.quadraticCurveTo(0, -f.r, f.r, -f.r * .3); ctx.lineTo(f.r * .7, f.r * .5); ctx.quadraticCurveTo(0, 0, -f.r * .8, f.r * .6); ctx.fill(); ctx.restore();
+      }
+      if (!busy) for (const h of handles(s)) {
+        if (held && held.i !== h.i) continue;
+        const c = s.corners[h.i], a = Math.atan2(c.dy, c.dx), pulse = held ? 0 : Math.sin(now / 220) * 4;
+        ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(a);
+        for (const [w, col] of [[11, '#13111b'], [5, held ? '#ffd84a' : '#5ef0ff']]) {
+          ctx.lineWidth = w; ctx.strokeStyle = col; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.arc(0, 0, 20 + pulse, 0, 7); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(38 + pulse, -10); ctx.lineTo(50 + pulse, 0); ctx.lineTo(38 + pulse, 10); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (saidAt) {
+        ctx.save(); ctx.translate(saidAt.x, saidAt.y); ctx.rotate(-s.rot); ctx.textAlign = 'center'; ctx.font = `46px ${FONT}`;
+        ctx.lineWidth = 10; ctx.lineJoin = 'round'; ctx.strokeStyle = '#13111b'; ctx.strokeText(saidAt.text, 0, 0); ctx.fillStyle = '#ffd84a'; ctx.fillText(saidAt.text, 0, 0); ctx.restore();
+      }
+      $('time').textContent = left.toFixed(1);
+      $('clean').textContent = `${Math.floor(s.clean * 100 + .5)}%`;
+      const bar = $('pull'); bar.style.width = `${Math.min(100, tension * 100)}%`;
+      bar.style.background = tension > .75 ? '#ff5a5a' : tension > .5 ? 'var(--c-warn)' : 'var(--c-good)';
+    }
+    // The peeled part is mirrored over the fold line and squeezed, which reads as a curl.
+    function drawFlap(s, c, t, i) {
+      const k = 1 + CURL, m = k * (c.s + c.x * c.dx + c.y * c.dy);
+      const flap = () => {
+        ctx.transform(1 - k * c.dx * c.dx, -k * c.dx * c.dy, -k * c.dx * c.dy, 1 - k * c.dy * c.dy, m * c.dx, m * c.dy);
+        s.corners.forEach((o, j) => { if (j !== i) { bandPath(ctx, o, o.s, 2000); ctx.clip(); } });
+        ctx.beginPath(); ctx.rect(0, 0, s.w, s.h); ctx.clip();
+        bandPath(ctx, c, c.s0, c.s);
+      };
+      ctx.save(); ctx.translate(5, 9); flap(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill(); ctx.restore();
+      ctx.save(); flap();
+      const g = ctx.createLinearGradient(c.x + c.dx * c.s0, c.y + c.dy * c.s0, c.x + c.dx * c.s, c.y + c.dy * c.s);
+      g.addColorStop(0, '#f6f1e4'); g.addColorStop(.7, '#dcd5c4'); g.addColorStop(1, '#a79f8f');
+      ctx.fillStyle = g; ctx.fill();
+      if (t > .4) { ctx.fillStyle = `rgba(255,60,60,${(t - .4) * .8})`; ctx.fill(); }
+      ctx.restore();
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (!document.querySelector('dialog[open]') && !window.__manual) update(dt);
+      render(now);
+      requestAnimationFrame(loop);
+    }
+
+    initShell({ onModeChange: () => reset() });
+    // The font stylesheet arrives after the first paint (its media is "print" until then): wait for it, then repaint the tag.
+    const fontCss = document.querySelector('link[href*="fonts.googleapis.com"]');
+    const fontReady = fontCss?.media === 'print' ? new Promise((r) => fontCss.addEventListener('load', r, { once: true })) : Promise.resolve();
+    fontReady.then(() => document.fonts?.load(`20px ${FONT}`, '円値札')).then(() => { if (st) st.art = paintSticker(st); }).catch(() => {});
+    requestAnimationFrame(loop);
+    registerSW();
+
+    // Test hook for the balance bots.
+    window.__game = {
+      update, give, reset, handles: () => handles(st), cv,
+      get s() { return { st, idx, results, left, busy, tension, held }; },
+      toClient(x, y) { const r = cv.getBoundingClientRect(), c = Math.cos(st.rot), n = Math.sin(st.rot), a = x - st.w / 2, b = y - st.h / 2; return [r.left + (a * c - b * n + CW / 2) / CW * r.width, r.top + (a * n + b * c + CH / 2) / CH * r.height]; },
+    };
+  </script>
+</body>
+</html>

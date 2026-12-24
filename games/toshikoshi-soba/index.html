@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>年越しそば、ほぼうどん - Gamuni Games</title>
+  <meta name="description" content="年が明ける前に、指1本で年越しそばを切る。太いとうどんになる。4人前で約1分。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/toshikoshi-soba/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/toshikoshi-soba/">
+  <meta property="og:title" content="年越しそば、ほぼうどん - Gamuni Games">
+  <meta property="og:description" content="年が明けるまでの60秒で、年越しそばを4人前切る。押すと包丁が進み、離すと切れる。太いと、うどん。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/toshikoshi-soba.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
+  <style>
+    .game-stage { gap: 8px; }
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    .order { margin: 0; min-height: 1.6em; font-size: 1.02rem; text-align: center; }
+    .order b { color: var(--c-cursor); font-weight: 400; }
+    .table { position: relative; width: min(92vw, 380px, calc((100dvh - 285px) * 1.15)); }
+    #board { display: block; width: 100%; aspect-ratio: 600 / 520; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--c-surface); border: 1px solid var(--c-line); }
+    .say { position: absolute; left: 6px; right: 6px; bottom: 6px; padding: 8px 10px; background: var(--c-night); border: 2px solid var(--c-frame); color: var(--c-text); font-size: .95rem; line-height: 1.5; pointer-events: none; }
+    .say b { color: var(--c-cursor); font-weight: 400; }
+    .say[hidden] { display: none; }
+    #hold { min-height: 60px; width: min(92vw, 380px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  </style>
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">年越しそば、ほぼうどん</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="info"><span><span class="num" id="no">1</span> / 4 人前</span><span>そば率 <b class="num" id="rate">-</b></span><span class="num" id="clock">23:59:00</span></div>
+      <p class="order" id="order"></p>
+      <div class="table">
+        <canvas id="board" width="600" height="520" aria-label="そばの生地とまな板。押すと包丁が進み、離すと切る"></canvas>
+        <div class="say" id="say" aria-live="polite" hidden></div>
+      </div>
+      <button class="btn btn--primary" id="hold">押して進む・離して切る</button>
+    </main>
+    <p class="game-hint" id="hint">見本と同じ太さになったら指を離す</p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>大みそかの 23 時 59 分。年が明ける前に、4 人前の年越しそばを切ります。</p>
+      <p>ボタンかまな板を押している間、包丁が右へ進みます。指を離すと、そこで切れます。進んだ幅が、そのまま麺の太さです。</p>
+      <p>左上の見本と同じ太さなら「そば」。太いと「うどん」や「きしめん」に、細すぎると「そうめん」になります。</p>
+      <p>注文の太さと包丁の速さは、お客さんごとに変わります。最初に押すと時計が動きだします。（PC はスペースキー）</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'toshikoshi-soba';
+    const NAME = '年越しそば、ほぼうどん';
+    const TIME = 60;          // seconds until midnight (the clock stops while a bowl is served)
+    const MM = 26;            // canvas units per millimetre of dough
+    const CUT_X = 220;        // the last cut always scrolls back to this x
+    const TOP = 190, BOTTOM = 470;
+    const SERVE = 2.4;        // seconds a finished bowl is shown
+    const FONT = '"DotGothic16", "BIZ UDPGothic", sans-serif';
+
+    // want: ordered width (mm), len: dough length (mm), speed: knife speed (mm/s), sway: share by which the speed wanders
+    const ORDERS = [
+      { who: 'おじいちゃん', text: 'ふつうの太さで頼むよ', want: 2.0, len: 36, speed: 3.6, sway: 0 },
+      { who: '母', text: '細めがいいわ', want: 1.4, len: 27, speed: 4.0, sway: 0 },
+      { who: '急いでいる兄', text: '太めで。早く！', want: 2.8, len: 54, speed: 11.2, sway: 0 },
+      { who: '自分のぶん', text: '甘酒で手もとが揺れる', want: 2.0, len: 34, speed: 5.2, sway: .5 },
+    ];
+    // Kinds by width relative to the order. Only 'soba' counts toward the score.
+    const KINDS = [
+      { max: .55, name: 'そうめん', color: '#fbf7ec' },
+      { max: .84, name: '細すぎ', color: '#cfc0a6' },
+      { max: 1.18, name: 'そば', color: '#a08566', soba: true },
+      { max: 1.7, name: 'うどん', color: '#f6ecd2' },
+      { max: 3, name: 'きしめん', color: '#ffe6a3' },
+      { max: Infinity, name: 'もはや板', color: '#e8a874' },
+    ];
+    const kindOf = (mm, want) => KINDS.find((k) => mm / want < k.max);
+
+    const $ = (id) => document.getElementById(id);
+    const cv = $('board'), ctx = cv.getContext('2d');
+    let s;
+
+    function reset() {
+      s = { idx: 0, left: TIME, started: false, phase: 'cut', wait: 0, t: 0, bowls: [], over: false };
+      startOrder();
+    }
+    function startOrder() {
+      const o = ORDERS[s.idx];
+      Object.assign(s, { phase: 'cut', total: o.len, dough: o.len, gap: 0, holding: false, cuts: [], soba: 0, slide: 0, chop: 0, pop: null });
+      $('no').textContent = s.idx + 1;
+      $('order').innerHTML = `${o.who}<b>「${o.text}」</b>`;
+      $('say').hidden = true;
+      refresh();
+      draw();
+    }
+    const usedLength = () => s.total - s.dough;
+    function refresh() {
+      const used = usedLength();
+      $('rate').textContent = used > 0 ? `${Math.round(s.soba / used * 100)}%` : '-';
+      const sec = Math.min(TIME, Math.floor(TIME - s.left + 1e-6));
+      $('clock').textContent = sec >= TIME ? '0:00:00' : `23:59:${String(sec).padStart(2, '0')}`;
+    }
+
+    // ---------- play ----------
+    function press() {
+      if (s.phase !== 'cut' || s.holding) return;
+      s.started = true;
+      s.holding = true;
+    }
+    function release() {
+      if (s.phase !== 'cut' || !s.holding) return;
+      s.holding = false;
+      cut();
+    }
+    function cut() {
+      const o = ORDERS[s.idx];
+      if (s.gap < .05) return; // too short a tap to leave a mark
+      const mm = Math.min(s.gap, s.dough), kind = kindOf(mm, o.want);
+      s.cuts.push({ mm, kind });
+      if (kind.soba) s.soba += mm;
+      s.dough -= mm;
+      s.slide = mm; s.gap = 0; s.chop = 1;
+      s.pop = { kind, life: .7 };
+      vibrate(kind.soba ? 8 : 25);
+      if (s.dough < o.want * .84) { s.total -= s.dough; s.dough = 0; serve(); } // the butt end is too narrow to be a fair strand
+      refresh();
+    }
+    function serve() {
+      const o = ORDERS[s.idx];
+      const rate = s.soba / s.total; // dough that was never cut counts against the bowl
+      s.holding = false; s.phase = 'serve'; s.wait = SERVE;
+      s.bowls.push({ o, rate, cuts: s.cuts });
+      const pct = Math.round(rate * 100);
+      const word = !s.cuts.length ? '生地のまま出てきた' : pct >= 90 ? 'これは店の味だ' : pct >= 70 ? 'うん、そばだね' : pct >= 45 ? 'そば…も入ってるね' : pct >= 15 ? 'これは何という料理？' : 'そばは、どこ？';
+      $('say').innerHTML = `${o.who}<br>「${word}」 <b>そば率 ${pct}%</b>`;
+      $('say').hidden = false;
+    }
+    function next() {
+      s.idx++;
+      if (s.left <= 0 || s.idx >= ORDERS.length) return finish();
+      startOrder();
+    }
+    function finish() {
+      s.over = true; s.phase = 'over'; s.idx = Math.min(s.idx, ORDERS.length - 1);
+      $('say').hidden = true;
+      draw();
+      const rates = ORDERS.map((_, i) => s.bowls[i]?.rate ?? 0);
+      const score = Math.round(rates.reduce((a, b) => a + b, 0) / ORDERS.length * 100);
+      const all = s.bowls.flatMap((b) => b.cuts.map((c) => ({ mm: c.mm, name: c.kind.name })));
+      const fat = all.reduce((a, c) => (c.mm > a.mm ? c : a), { mm: 0, name: '' });
+      const late = s.left <= 0;
+      const title = score >= 95 ? '手打ちの名人' : score >= 80 ? 'そば屋の跡取り' : score >= 60 ? 'だいたいそば' : score >= 35 ? 'ほぼうどん' : score >= 10 ? '粉ものの何か' : 'そば粉のかたまり';
+      const rec = recordPlay(ID, { mode: 'free', score });
+      const marks = rates.map((r, i) => (!s.bowls[i]?.cuts.length ? '⬛' : r >= .8 ? '🟩' : r >= .5 ? '🟨' : '🟥')).join('');
+      const fatLine = fat.mm ? `いちばん太い1本 ${fat.mm.toFixed(1)}mm（${fat.name}）` : '1本も切れなかった';
+      showResult({
+        title,
+        score: `そば率 ${score}%`,
+        sub: `${late ? '切っている間に年が明けた' : `年明けの${Math.ceil(s.left)}秒前に完成`}${rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${rec.best}%`}`,
+        shareText: `Gamuni ${NAME}\n🍜 そば率 ${score}% ${marks}\n${fatLine}\n${title}`,
+        onRetry: reset,
+      });
+    }
+    function update(dt) {
+      if (s.phase === 'over') return;
+      s.t += dt;
+      s.chop = Math.max(0, s.chop - dt * 9);
+      s.slide *= Math.exp(-dt * 22);
+      if (s.pop && (s.pop.life -= dt) <= 0) s.pop = null;
+      if (s.phase === 'serve') { if ((s.wait -= dt) <= 0) next(); return; }
+      if (!s.started) return;
+      const o = ORDERS[s.idx];
+      if (s.holding) {
+        s.gap += speedNow(o) * dt;
+        if (s.gap >= s.dough) { s.gap = s.dough; s.holding = false; cut(); }
+      }
+      if (s.phase !== 'cut') return;
+      s.left = Math.max(0, s.left - dt);
+      refresh();
+      if (s.left <= 0) serve();
+    }
+    const speedNow = (o) => o.speed * (1 + o.sway * Math.sin(s.t * 2.4));
+
+    // ---------- drawing ----------
+    function draw() {
+      ctx.clearRect(0, 0, 600, 520);
+      ctx.textBaseline = 'middle';
+      if (s.phase === 'over') return drawTray();
+      if (s.phase === 'serve') { drawBowl(300, 190, 210, s.bowls.at(-1)); return; }
+      const o = ORDERS[s.idx];
+      // cutting board
+      ctx.fillStyle = '#6b4a30'; ctx.fillRect(0, 160, 600, 340);
+      ctx.fillStyle = 'rgba(0,0,0,.14)'; for (let y = 185; y < 500; y += 42) ctx.fillRect(0, y, 600, 3);
+      // strands already cut, newest next to the knife
+      const off = s.slide * MM;
+      let x = CUT_X + off;
+      for (let i = s.cuts.length - 1; i >= 0 && x > -10; i--) {
+        const c = s.cuts[i], w = c.mm * MM;
+        x -= w + 5;
+        ctx.fillStyle = c.kind.color; ctx.fillRect(x, TOP + (i % 3) * 5, w, BOTTOM - TOP);
+        ctx.fillStyle = 'rgba(60,35,15,.28)'; ctx.fillRect(x + w - 3, TOP + (i % 3) * 5, 3, BOTTOM - TOP);
+      }
+      // dough
+      const dx = CUT_X + off, dw = s.dough * MM;
+      ctx.fillStyle = '#b99d7c'; ctx.fillRect(dx, TOP, dw, BOTTOM - TOP);
+      ctx.fillStyle = 'rgba(70,45,20,.35)';
+      for (let i = 0; i < 40; i++) { // buckwheat specks travel with the dough
+        const p = ((i * 97) % 560) / 560 * o.len - (o.len - s.dough);
+        if (p > .1 && p < s.dough - .2) ctx.fillRect(dx + p * MM, TOP + 12 + (i * 53) % (BOTTOM - TOP - 24), 4, 4);
+      }
+      // guide board and knife
+      const kx = dx + s.gap * MM, tilt = o.sway ? Math.sin(s.t * 2.4) * .035 : 0;
+      ctx.save(); ctx.translate(kx, (TOP + BOTTOM) / 2); ctx.rotate(tilt);
+      const hy = (BOTTOM - TOP) / 2 + 14;
+      ctx.fillStyle = '#d9a866'; ctx.fillRect(6, -hy, 170, hy * 2);
+      ctx.fillStyle = '#a87436'; ctx.fillRect(6, -hy, 10, hy * 2); ctx.fillRect(80, -hy + 40, 26, hy * 2 - 80);
+      const lift = s.chop > 0 ? 0 : 10;
+      ctx.fillStyle = '#eef3f7'; ctx.fillRect(-1, -hy - lift, 7, hy * 2);
+      ctx.fillStyle = '#7f93a3'; ctx.fillRect(4, -hy - lift, 4, hy * 2);
+      ctx.fillStyle = '#3a2417'; ctx.fillRect(-6, hy - lift, 20, 34);
+      ctx.restore();
+      // sample strand, drawn at the same scale
+      ctx.fillStyle = '#13111b'; ctx.fillRect(14, 14, 236, 128);
+      ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3; ctx.strokeRect(14, 14, 236, 128);
+      ctx.fillStyle = '#ffd84a'; ctx.font = `30px ${FONT}`; ctx.textAlign = 'left';
+      ctx.fillText('見本', 30, 52); ctx.fillText(`${o.want.toFixed(1)}mm`, 30, 102);
+      ctx.fillStyle = KINDS[2].color; ctx.fillRect(195 - o.want * MM / 2, 24, o.want * MM, 108);
+      // what the last strand turned out to be
+      if (s.pop) {
+        ctx.textAlign = 'center'; ctx.font = `46px ${FONT}`; ctx.globalAlpha = Math.min(1, s.pop.life * 3);
+        ctx.fillStyle = s.pop.kind.soba ? '#8dff9a' : '#ff8fb8';
+        ctx.fillText(s.pop.kind.name, 425, 66 - (.7 - s.pop.life) * 20); ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = '#eeeaf6'; ctx.font = `26px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText(`のこり ${s.dough.toFixed(0)}mm`, 425, 124);
+    }
+    function drawBowl(cx, cy, r, bowl) {
+      const ry = r * .5;
+      ctx.fillStyle = '#b3282d'; ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.quadraticCurveTo(cx - r * .8, cy + r * .95, cx - r * .35, cy + r * .95);
+      ctx.lineTo(cx + r * .35, cy + r * .95); ctx.quadraticCurveTo(cx + r * .8, cy + r * .95, cx + r, cy); ctx.fill();
+      ctx.fillStyle = '#e8484c'; ctx.beginPath(); ctx.ellipse(cx, cy, r, ry, 0, 0, 7); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(cx, cy, r * .91, ry * .88, 0, 0, 7); ctx.fillStyle = '#5a3218'; ctx.fill(); ctx.clip();
+      const cuts = bowl?.cuts ?? [], n = Math.min(cuts.length, 26);
+      for (let i = 0; i < n; i++) {
+        const c = cuts[Math.floor(i * cuts.length / n)], y = cy - ry * .72 + ((i * 7) % n + .5) / n * ry * 1.5, w = Math.min(c.mm * r * .034, ry * 1.1);
+        const path = () => { ctx.beginPath(); ctx.moveTo(cx - r * .8, y); ctx.bezierCurveTo(cx - r * .3, y - ry * .5 * Math.sin(i * 2), cx + r * .3, y + ry * .5 * Math.sin(i * 2 + 1), cx + r * .8, y + ry * .1); ctx.stroke(); };
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#3c2210'; ctx.lineWidth = w + r * .018; path();
+        ctx.strokeStyle = c.kind.color; ctx.lineWidth = w; path();
+      }
+      ctx.restore();
+      if (cuts.length) for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 2 ? '#6fd07a' : '#b9f0a8'; ctx.fillRect(cx + Math.cos(i * 2.4) * r * .14, cy + Math.sin(i * 2.4) * ry * .2, r * .07, r * .04); }
+    }
+    function drawTray() {
+      ORDERS.forEach((o, i) => {
+        const cx = 155 + (i % 2) * 290, cy = 75 + Math.floor(i / 2) * 250, b = s.bowls[i];
+        drawBowl(cx, cy, 118, b);
+        ctx.fillStyle = '#eeeaf6'; ctx.textAlign = 'center'; ctx.font = `26px ${FONT}`;
+        ctx.fillText(b?.cuts.length ? `${o.who} ${Math.round(b.rate * 100)}%` : `${o.who} なし`, cx, cy + 142);
+      });
+    }
+
+    // ---------- input and loop ----------
+    // Time is also advanced inside the handlers, so a cut lands where the finger left and not on the next frame.
+    let last = performance.now();
+    const paused = () => document.hidden || !!document.querySelector('dialog[open]');
+    function tick() {
+      const now = performance.now(), dt = Math.min(.1, (now - last) / 1000);
+      last = now;
+      if (!window.__manual && !paused()) update(dt);
+    }
+    const down = (e) => { e.preventDefault(); if (e.isPrimary === false) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } tick(); press(); };
+    const up = () => { tick(); release(); };
+    const drop = () => { s.holding = false; }; // the system took the finger away: keep the knife there, do not cut
+    for (const el of [cv, $('hold')]) {
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', drop);
+    }
+    window.addEventListener('blur', drop);
+    const spaceForPlay = (e) => e.code === 'Space' && !document.querySelector('dialog[open], .sheet.is-open') && (e.target === $('hold') || !e.target.closest?.('button, a'));
+    window.addEventListener('keydown', (e) => { if (spaceForPlay(e)) { e.preventDefault(); if (!e.repeat) { tick(); press(); } } });
+    window.addEventListener('keyup', (e) => { if (spaceForPlay(e)) { e.preventDefault(); up(); } });
+
+    initShell({ onModeChange: () => reset() });
+    (function loop() { tick(); draw(); requestAnimationFrame(loop); })();
+    window.__game = { get s() { return s; }, ORDERS, press, release, update, reset, draw, speedNow }; // for tools/bot-soba.js
+    registerSW();
+  </script>
+</body>
+</html>

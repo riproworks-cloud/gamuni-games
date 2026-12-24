@@ -330,6 +330,13 @@ html:has(> body.game-page) { overscroll-behavior: none; }   /* no pull-to-refres
 }
 .sheet.is-open { visibility: visible; transform: none; transition-delay: 0s; }
 .sheet-backdrop.is-open { opacity: 1; pointer-events: auto; }
+/* the result is put aside to look at the board: any tap brings it back */
+.sheet-backdrop.is-peek { background: none; cursor: pointer; }
+.sheet-backdrop.is-peek::after {
+  content: '▶ タップで結果にもどる'; position: absolute; left: 50%; bottom: calc(var(--safe-b) + 16px); transform: translateX(-50%);
+  width: max-content; padding: 10px 16px; background: var(--c-surface); color: var(--c-text); border: 2px solid var(--c-frame);
+  font-family: var(--font-head); font-size: .9rem;
+}
 .sheet h2 { margin: 0; text-align: center; font-size: .95rem; font-weight: 400; color: var(--c-cyan); letter-spacing: .1em; }
 .sheet__score {
   text-align: center; font-family: var(--font-num); font-size: 2.9rem; font-weight: 400; line-height: 1.25; margin: 4px 0;

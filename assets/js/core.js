@@ -165,13 +165,15 @@ export async function share(text, url = PAGE_URL) {
 // ---------- game shell ----------
 /**
  * Wire the common game UI (mode switch, help, result sheet).
- * Expects the markup produced by games/_template (see stop-watch/index.html).
+ * Expects the markup produced by games/_template (see meburyo/index.html).
  * @param {{onModeChange:(mode:'daily'|'free')=>void}} opts
  */
 export function initShell({ onModeChange }) {
   const help = document.querySelector('dialog.help');
   document.querySelector('[data-action="help"]')?.addEventListener('click', () => help?.showModal());
   help?.querySelector('[data-action="close-help"]')?.addEventListener('click', () => help.close());
+  // Several games listen for Space / Enter on the document: keys pressed in the help belong to the help.
+  help?.addEventListener('keydown', (e) => e.stopPropagation());
 
   // Daily mode was removed: every game is a one-off play. Drop any leftover mode tabs.
   document.querySelectorAll('.mode-switch').forEach((el) => el.remove());
@@ -180,7 +182,13 @@ export function initShell({ onModeChange }) {
     onModeChange('free');
   };
 
-  document.querySelector('.sheet-backdrop')?.addEventListener('click', closeResult);
+  // Beside the result: look at the finished board. The backdrop stays and the next tap brings the result back,
+  // because most games can only be restarted from the sheet.
+  document.querySelector('.sheet-backdrop')?.addEventListener('click', (e) => {
+    if (e.currentTarget.dataset.dismiss) { closeResult(); return; }
+    const peek = e.currentTarget.classList.toggle('is-peek');
+    document.querySelector('.sheet')?.classList.toggle('is-open', !peek);
+  });
   // showModal() focuses the closing button at the end of a long text and scrolls there: start from the top instead.
   document.querySelectorAll('dialog').forEach((d) => new MutationObserver(() => { if (d.open) d.scrollTop = 0; }).observe(d, { attributeFilter: ['open'] }));
   // A long press is a play action here, never a request for the browser's context menu.
@@ -239,7 +247,8 @@ function watchLogs() {
 }
 
 /**
- * @param {{title:string, score:string, sub?:string, shareText?:string, retryLabel?:string, onRetry?:()=>void}} r
+ * @param {{title:string, score:string, sub?:string, shareText?:string, retryLabel?:string, onRetry?:()=>void, dismiss?:boolean}} r
+ *   dismiss: a tap beside the sheet closes it for good (for games that go on after the result).
  */
 export function showResult(r) {
   const sheet = document.querySelector('.sheet');
@@ -263,12 +272,15 @@ export function showResult(r) {
   retryBtn.onclick = () => { closeResult(); r.onRetry?.(); };
 
   sheet.classList.add('is-open');
-  document.querySelector('.sheet-backdrop').classList.add('is-open');
+  const backdrop = document.querySelector('.sheet-backdrop');
+  backdrop.dataset.dismiss = r.dismiss ? '1' : '';
+  backdrop.classList.remove('is-peek');
+  backdrop.classList.add('is-open');
   window.dispatchEvent(new CustomEvent('gamuni:result')); // hook for ads.js
 }
 export function closeResult() {
   document.querySelector('.sheet')?.classList.remove('is-open');
-  document.querySelector('.sheet-backdrop')?.classList.remove('is-open');
+  document.querySelector('.sheet-backdrop')?.classList.remove('is-open', 'is-peek');
 }
 
 // ---------- PWA ----------
