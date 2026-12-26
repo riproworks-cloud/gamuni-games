@@ -282,6 +282,9 @@
     if (fromTop) requestAnimationFrame(() => setTimeout(renderShelves)); else renderShelves();
     if (filter !== 'all') document.getElementById('games').scrollIntoView();
 
+    // A stored copy of this page opens first. Once a newer version has taken over, show that one, or removed games would
+    // stay in the list without their pictures. A reload keeps the place in the list.
+    if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
     registerSW();
   </script>
 </body>
