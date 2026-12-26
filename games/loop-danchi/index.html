@@ -463,6 +463,7 @@
     let lastT = 0;
     function frame(t) {
       now = t;
+      if (lastT && document.querySelector('dialog[open]')) startAt += t - lastT; // the clock stands still while the help is open
       const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
       if (cam.z !== cam.to) {
         const k = Math.min(1, (t - cam.t0) / cam.dur);

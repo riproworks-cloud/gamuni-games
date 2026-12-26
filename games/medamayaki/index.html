@@ -225,6 +225,10 @@
     $fire.addEventListener('pointerup', off);
     $fire.addEventListener('pointerleave', off);
     $fire.addEventListener('pointercancel', off);
+    const isKey = (e) => e.key === ' ' || e.key === 'Enter';
+    $fire.addEventListener('keydown', (e) => { if (isKey(e)) e.repeat ? e.preventDefault() : on(e); });
+    $fire.addEventListener('keyup', (e) => { if (isKey(e)) off(); });
+    $fire.addEventListener('blur', off);
     $serve.addEventListener('click', serve);
 
     initShell({ onModeChange: () => reset() });

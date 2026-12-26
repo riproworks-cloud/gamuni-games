@@ -186,23 +186,22 @@
       s.night++; sel = [];
       vibrate(15);
       if (s.night > NIGHTS) { finish(); return; }
-      persist();
       $('log').textContent = `${fall ? `${fall}cm 降った。` : '晴れて雪が少し解けた。'}${notes.length ? notes.join('、') + '。' : '朝、どこも通れた。'}（信頼 ${dt >= 0 ? '+' : ''}${dt}）`;
-      draw();
+      draw(); persist(); // draw() makes the forecast of the new night: save it too, or a reload changes it
     });
     function finish() {
       localStorage.removeItem(SAVE_KEY);
       const title = s.trust >= 75 ? '町の雪の守り神' : s.trust >= 55 ? '頼れる除雪当番' : s.trust >= 35 ? 'なんとか冬を越した' : '苦情の多い冬';
       recordPlay(ID, { mode: 'free', score: s.trust });
-      showResult({ title, score: `町の信頼 ${s.trust}`, sub: '30 晩の除雪当番を終えた。雪が解けたら、町の人がお礼に来るかもしれない。', shareText: `Gamuni ${NAME}\n🚜 ${title}（信頼${s.trust}）\n${s.marks.join('')}`, onRetry: () => { fresh(); persist(); $('log').textContent = '新しい冬が来た。'; draw(); } });
+      showResult({ title, score: `町の信頼 ${s.trust}`, sub: '30 晩の除雪当番を終えた。雪が解けたら、町の人がお礼に来るかもしれない。', shareText: `Gamuni ${NAME}\n🚜 ${title}（信頼${s.trust}）\n${s.marks.join('')}`, onRetry: () => { fresh(); $('log').textContent = '新しい冬が来た。'; draw(); persist(); } });
     }
     function fresh() { s = { night: 1, trust: 50, depth: EDGES.map(() => 0), wx: weather(), marks: [] }; sel = []; }
     function boot() {
       try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { s = null; }
-      if (!s) { fresh(); persist(); $('log').textContent = '冬の除雪当番を任された。'; } else $('log').textContent = `${s.night} 晩目。続きから。`;
-      sel = []; draw();
+      if (!s) { fresh(); $('log').textContent = '冬の除雪当番を任された。'; } else $('log').textContent = `${s.night} 晩目。続きから。`;
+      sel = []; draw(); persist();
     }
-    window.__game = { get s() { return s; }, EDGES, BUS, cost, selectable, get sel() { return sel; }, tap: (i) => document.querySelector(`[data-e="${i}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })), go: () => $('go').click(), reset() { fresh(); persist(); draw(); }, DEPOT, HOSPITAL, SCHOOL, OLD, FUEL };
+    window.__game = { get s() { return s; }, EDGES, BUS, cost, selectable, get sel() { return sel; }, tap: (i) => document.querySelector(`[data-e="${i}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })), go: () => $('go').click(), reset() { fresh(); draw(); persist(); }, DEPOT, HOSPITAL, SCHOOL, OLD, FUEL };
     initShell({ onModeChange: () => boot() });
     registerSW();
   </script>

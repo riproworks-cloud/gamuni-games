@@ -170,7 +170,10 @@ export async function share(text, url = PAGE_URL) {
  */
 export function initShell({ onModeChange }) {
   const help = document.querySelector('dialog.help');
-  document.querySelector('[data-action="help"]')?.addEventListener('click', () => help?.showModal());
+  let byPointer = false;
+  document.querySelector('[data-action="help"]')?.addEventListener('click', (e) => { byPointer = e.detail > 0; help?.showModal(); });
+  // Closing hands the focus back to the help button. After a click or tap drop it, or the next Space opens the help again instead of playing.
+  help?.addEventListener('close', () => { if (byPointer && !help.open) document.activeElement?.blur(); }); // open: a late event of the last closing
   help?.querySelector('[data-action="close-help"]')?.addEventListener('click', () => help.close());
   // Several games listen for Space / Enter on the document: keys pressed in the help belong to the help.
   help?.addEventListener('keydown', (e) => e.stopPropagation());

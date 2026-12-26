@@ -343,11 +343,14 @@
     pad.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('keydown', (e) => {
       if (e.key === ' ' || e.key === 'Enter') {
+        if (e.target.closest?.('a:focus-visible, button:focus-visible:not(.pad)')) return; // a control reached with Tab gets its own key
         e.preventDefault();
+        if (e.repeat) return;
         if (state === 'ready') start(); else { holding = true; pad.classList.add('is-down'); }
       }
     });
     document.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') off(); });
+    addEventListener('blur', off); // another window took the keyboard: its keyup never comes
     $('start-btn').addEventListener('click', start);
 
     initShell({ onModeChange: (m) => { mode = m; reset(); } });

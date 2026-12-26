@@ -196,7 +196,7 @@
     cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture?.(e.pointerId); press(e); });
     for (const el of [$hold, cv]) for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, release);
     $hold.addEventListener('contextmenu', (e) => e.preventDefault());
-    addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat && !document.querySelector('dialog[open]')) { e.preventDefault(); press(); } });
+    addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat && !document.querySelector('dialog[open]') && (e.target === $hold || !e.target.closest?.('a:focus-visible, button:focus-visible'))) { e.preventDefault(); press(); } });
     addEventListener('keyup', (e) => { if (e.key === ' ') release(); });
     addEventListener('blur', release);
 

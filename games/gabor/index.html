@@ -175,6 +175,7 @@
 
       drawGabor($('sample-canvas'), { ...target, contrast: Math.max(contrast, 0.6), phase: 0 });
       const px = Math.min(380, $board.clientWidth || 380) / 4;
+      const keys = !!document.querySelector('.game-stage :focus-visible'); // played with a keyboard: keep the focus on the board
       $board.replaceChildren(...cells.map((t) => {
         const b = document.createElement('button');
         b.className = 'patch';
@@ -185,6 +186,7 @@
         b.append(cv);
         return b;
       }));
+      if (keys) $board.firstElementChild.focus();
       left = count;
       $('left').textContent = left;
       $('round').textContent = `${round + 1}/${ROUNDS}`;
@@ -201,18 +203,18 @@
       rand = Math.random;
       round = 0; misses = 0; playing = true;
       $('miss').textContent = '0';
-      $('start').hidden = true;
       $('hud').hidden = false;
       $('sample').hidden = false;
       $hint.textContent = '';
       newRound();
+      $('start').hidden = true;
       startAt = last = performance.now();
       raf = requestAnimationFrame(tick);
     }
 
-    $board.addEventListener('pointerdown', (e) => {
+    function pick(e) {
       const p = e.target.closest('.patch');
-      if (!p || !playing || p.classList.contains('is-found')) return;
+      if (!p || !playing || !left || p.classList.contains('is-found')) return; // !left: the next question is on its way
       e.preventDefault();
       if (p.dataset.match) {
         vibrate(8);
@@ -230,7 +232,10 @@
         $('miss').textContent = misses;
         p.classList.remove('is-miss'); void p.offsetWidth; p.classList.add('is-miss');
       }
-    });
+    }
+    $board.addEventListener('pointerdown', pick);
+    $board.addEventListener('click', (e) => { if (e.detail === 0) pick(e); }); // Enter / Space
+    $board.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); }); // a held Enter is one press
 
     function finish(ms) {
       cancelAnimationFrame(raf);

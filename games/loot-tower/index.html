@@ -376,6 +376,7 @@
       if (e.key.toLowerCase() === 'e') useSpin();
     });
     addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+    addEventListener('blur', () => keys.clear()); // another window took the keyboard: its keyup never comes
     $view.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.skill,.panel')) return;
       stick.id = e.pointerId; stick.ox = stick.x = e.clientX; stick.oy = stick.y = e.clientY;

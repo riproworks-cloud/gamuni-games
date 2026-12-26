@@ -347,6 +347,7 @@
       const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (k) { hold[k] = false; $(`pad-${k}`).classList.remove('is-down'); }
     });
+    addEventListener('blur', () => { for (const k of ['l', 'r']) { hold[k] = false; $(`pad-${k}`).classList.remove('is-down'); } }); // another window took the keyboard: its keyup never comes
     $('start-btn').addEventListener('click', start);
 
     initShell({ onModeChange: (m) => { mode = m; reset(); } });

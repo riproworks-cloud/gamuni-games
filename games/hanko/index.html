@@ -394,7 +394,12 @@
     $('view').addEventListener('pointerdown', (e) => { e.preventDefault(); stampNow(); });
     document.addEventListener('keydown', (e) => {
       if (e.repeat) return;
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (state === 'ready') start(); else stampNow(); }
+      if (e.key === ' ' || e.key === 'Enter') {
+        const at = e.target.closest?.('a:focus-visible, button:focus-visible'); // a control reached with Tab gets its own key
+        if (at && !at.matches('.pad')) return;
+        e.preventDefault();
+        if (state === 'ready') start(); else if (at === padInk) inkUp(); else stampNow();
+      }
       if (e.key.toLowerCase() === 'i') inkUp();
     });
     $('start-btn').addEventListener('click', start);

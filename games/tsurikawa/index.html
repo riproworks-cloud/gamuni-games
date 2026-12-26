@@ -428,6 +428,7 @@
       if ((k === ' ' || k === 'Enter') && state === 'ready') start();
     });
     document.addEventListener('keyup', (e) => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+    addEventListener('blur', () => keys.clear()); // another window took the keyboard: its keyup never comes
     $('start-btn').addEventListener('click', start);
 
     initShell({ onModeChange: (m) => { mode = m; reset(); } });

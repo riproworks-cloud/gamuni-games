@@ -47,11 +47,12 @@ function render() {
   $('next').textContent = `あと${r.mom.left}手で「${names(r.mom)}」を見に来る`;
   $('tea').textContent = `お茶 ×${S.tea}`; $('tea').disabled = !S.tea || r.state !== 'play' || r.mom.left > 9;
   $('truck').textContent = `軽トラ ×${S.truck}`; $('truck').disabled = !S.truck || r.state !== 'play';
-  $('truck').setAttribute('aria-pressed', truckMode);
+  $('truck').setAttribute('aria-pressed', truckMode); $('truck').classList.toggle('is-needed', !truckMode && tight());
   $('albumBtn').textContent = `思い出 ${S.album.length}/${ALBUM.length}`;
 }
 const hint = (s) => { $('hint').textContent = s; };
-const baseHint = () => hint(truckMode ? '運び出す荷物を、押し入れの中から選ぶ' : '引っぱって入れる。軽く押すと向きが変わる');
+const tight = () => S.run.state === 'play' && S.truck > 0 && R.stuck(S);   // nothing fits: only the truck helps, so keep saying so
+const baseHint = () => hint(truckMode ? '運び出す荷物を、押し入れの中から選ぶ' : tight() ? 'もう入らない。軽トラで1つ運び出そう' : '引っぱって入れる。軽く押すと向きが変わる');
 
 // ---------- what the rules report ----------
 const cx = (i) => GX + (i % R.W) * C + 8, cy = (i) => GY + Math.floor(i / R.W) * C + 8;
@@ -75,7 +76,7 @@ function show(ev) {
     if (e.t === 'tool') pops.push({ x: 64, y: 100, s: '軽トラ +1', t: 0, col: '#5ef0ff' });
     if (e.t === 'tea') { say(MOM.tea, null, 'happy'); beep([[700, .06], [900, .1]], 'sine', .08); }
     if (e.t === 'truck') { vibrate(20); beep([[110, .12], [90, .2]], 'sawtooth', .05); }
-    if (e.t === 'tight') hint('もう入らない。軽トラで1つ運び出そう');
+    if (e.t === 'tight') baseHint();
     if (e.t === 'won') { endT = 1.1; beep([[523, .1], [659, .1], [784, .1], [1047, .3]]); }
     if (e.t === 'lost') { endT = 1.3; beep([[220, .2], [165, .4]], 'triangle', .08); }
   }
@@ -184,7 +185,7 @@ cv.addEventListener('pointerdown', (e) => {
     truckMode = false; render();
     drag = { id: e.pointerId, h, x: p.x, y: p.y, x0: e.clientX, y0: e.clientY, lift: false, at: null };
     try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic event */ }
-    hint(S.run.hand[h].name);
+    if (tight()) baseHint(); else hint(S.run.hand[h].name);
     return;
   }
   const x = Math.floor((p.x - GX) / C), y = Math.floor((p.y - GY) / C), i = y * R.W + x;
