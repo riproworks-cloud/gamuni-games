@@ -16,9 +16,6 @@ function keyToDays(key) {
 export function dayNumber(key = todayKey()) {
   return keyToDays(key) - keyToDays(LAUNCH_DATE) + 1;
 }
-export function addDays(key, n) {
-  return new Date((keyToDays(key) + n) * 86400000).toISOString().slice(0, 10);
-}
 
 // ---------- seeded random ----------
 function hashString(str) {
@@ -66,49 +63,27 @@ export const settings = {
   set vibration(on) { const s = load('settings', {}); s.vibration = on; save('settings', s); },
 };
 
-/** Daily result for a game, or null if not played today. */
-export function getDaily(gameId, key = todayKey()) {
-  return load(`daily:${gameId}`, {})[key] ?? null;
+/** Left for the unused daily branches of older games: plays are no longer recorded per day. */
+export function getDaily() {
+  return null;
 }
+// The top page up to v40 imports these. Its stored copy can meet this file for a moment while v41 installs; drop them after v41.
+export const addDays = (key) => key, playedDays = () => new Set(), streak = () => 0;
 export function getBest(gameId) {
   return load(`best:${gameId}`, null);
-}
-/** Set of date keys on which any daily was played. */
-export function playedDays() {
-  return new Set(load('days', []));
-}
-export function streak(key = todayKey()) {
-  const days = playedDays();
-  let n = 0;
-  let k = days.has(key) ? key : addDays(key, -1); // today not played yet keeps yesterday's streak
-  while (days.has(k)) { n++; k = addDays(k, -1); }
-  return n;
 }
 
 /**
  * Record one finished play.
  * @param {string} gameId
  * @param {{mode:'daily'|'free', score:number, lowerIsBetter?:boolean, detail?:any}} r
- * @returns {{isNewBest:boolean, best:number, firstDaily:boolean}}
+ * @returns {{isNewBest:boolean, best:number}}
  */
 export function recordPlay(gameId, r) {
-  const key = todayKey();
-  let firstDaily = false;
-  // Daily mode was removed: every play now counts toward "played today" (top page marks and stamps).
-  {
-    const all = load(`daily:${gameId}`, {});
-    if (!all[key]) {
-      all[key] = { score: r.score, detail: r.detail ?? null };
-      save(`daily:${gameId}`, all);
-      firstDaily = true;
-      const days = load('days', []);
-      if (!days.includes(key)) { days.push(key); save('days', days.slice(-400)); }
-    }
-  }
   const best = getBest(gameId);
   const better = best == null || (r.lowerIsBetter ? r.score < best : r.score > best);
   if (better) save(`best:${gameId}`, r.score);
-  return { isNewBest: better, best: better ? r.score : best, firstDaily };
+  return { isNewBest: better, best: better ? r.score : best };
 }
 
 // ---------- favorites ----------
@@ -165,7 +140,7 @@ export async function share(text, url = PAGE_URL) {
 // ---------- game shell ----------
 /**
  * Wire the common game UI (mode switch, help, result sheet).
- * Expects the markup produced by games/_template (see meburyo/index.html).
+ * Expects the markup produced by games/_template (see hikeshi-reply/index.html).
  * @param {{onModeChange:(mode:'daily'|'free')=>void}} opts
  */
 export function initShell({ onModeChange }) {

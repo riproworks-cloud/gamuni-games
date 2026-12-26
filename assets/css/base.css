@@ -27,8 +27,7 @@
   --c-brand: #ff4f9a;       /* neon pink */
   --c-cursor: #ffd84a;      /* the ▶ cursor, selection, scores */
   --c-cyan: #5ef0ff;
-  --c-care: #8bff7a;        /* neon lime */
-  --c-daily: #5cc8ff;       /* neon sky */
+  --c-quick: #5cc8ff;       /* neon sky */
   --c-deep: #ffa04d;        /* neon orange */
   --c-long: #b994ff;        /* neon violet */
   --c-baka: #ff7ad6;        /* neon magenta */
@@ -158,32 +157,6 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 }
 .section-title > span::before { content: '■'; margin-right: .45em; color: var(--c-brand); text-shadow: 0 0 8px var(--c-brand); }
 
-/* Week row: seven pixel cells; a played day lights a star. */
-.stamp-card { margin-top: 18px; padding: 12px 0 14px; }
-.stamp-card__head { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; }
-.stamp-card__streak {
-  font-size: 1.9rem; font-weight: 400; line-height: 1; color: var(--c-cursor);
-  text-shadow: 0 0 10px color-mix(in srgb, var(--c-cursor) 60%, transparent);
-}
-.stamp-row {
-  display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 10px; max-width: 460px;
-  border: 2px solid var(--c-line); background: var(--c-surface);
-}
-.stamp {
-  position: relative; aspect-ratio: 1;
-  display: grid; place-items: center; font-family: var(--font-num); font-size: .8rem;
-  color: var(--c-muted); border-left: 2px solid var(--c-rule);
-}
-.stamp:first-child { border-left: 0; }
-.stamp .dow { position: absolute; top: 2px; left: 4px; font-family: var(--font-head); font-size: .6rem; }
-.stamp.is-today { color: var(--c-text); box-shadow: inset 0 0 0 2px var(--c-cursor); }
-.stamp.is-on { background: color-mix(in srgb, var(--c-accent) 14%, var(--c-surface)); color: var(--c-text); }
-.stamp.is-on::after {
-  content: '★'; position: absolute; left: 0; right: 0; bottom: 3px;
-  text-align: center; font-size: .8rem; line-height: 1; color: var(--c-cursor);
-  text-shadow: 0 0 8px var(--c-cursor);
-}
-
 /* Game tiles: picture first, two columns on phones like a game portal shelf. */
 .game-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; margin-top: 8px; }
 @media (min-width: 600px) { .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -224,8 +197,6 @@ body:not(.game-page) .tag + .tag::before { content: '／'; margin: 0 .25em; opac
   font-family: var(--font-head); font-size: .72rem; font-weight: 400; padding: 1px 6px;
   border-radius: var(--radius-s); white-space: nowrap; border: 2px solid currentColor;
 }
-.badge--todo { color: var(--c-cursor); }
-.badge--done { color: var(--c-good); }
 
 .portal-footer { margin-top: 48px; padding-top: 14px; font-size: .78rem; background-position: left top; }
 .portal-footer a { margin: 0 6px 0 0; }
@@ -397,8 +368,7 @@ dialog[open] > .btn.btn--block::after {
 /* ==========================================================
    Category colors (neon)
    ========================================================== */
-[data-cat="care"]  { --c-accent: var(--c-care);  --c-accent-soft: color-mix(in srgb, #8bff7a 15%, #1c1a28); }
-[data-cat="daily"] { --c-accent: var(--c-daily); --c-accent-soft: color-mix(in srgb, #5cc8ff 15%, #1c1a28); }
+[data-cat="quick"] { --c-accent: var(--c-quick); --c-accent-soft: color-mix(in srgb, #5cc8ff 15%, #1c1a28); }
 [data-cat="deep"]  { --c-accent: var(--c-deep);  --c-accent-soft: color-mix(in srgb, #ffa04d 15%, #1c1a28); }
 [data-cat="long"]  { --c-accent: var(--c-long);  --c-accent-soft: color-mix(in srgb, #b994ff 15%, #1c1a28); }
 [data-cat="baka"]  { --c-accent: var(--c-baka);  --c-accent-soft: color-mix(in srgb, #ff7ad6 15%, #1c1a28); }

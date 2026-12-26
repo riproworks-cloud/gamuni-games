@@ -56,7 +56,7 @@
     .start p { margin: 0 0 16px; }
   </style>
 </head>
-<body class="game-page" data-cat="care">
+<body class="game-page" data-cat="quick">
   <div class="game-shell">
     <header class="game-bar">
       <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
@@ -101,7 +101,7 @@
     <dialog class="help">
       <h2>遊び方</h2>
       <p>上の見本と同じ向き・同じ細かさのしま模様を、下の 16 個の中からすべてタップしてください。全部見つけると次の問題に進みます。</p>
-      <p>違う模様を押すとミスになります。10 問のタイムとミスの数が記録です。その日の 1 回目でスタンプが付きます。</p>
+      <p>違う模様を押すとミスになります。10 問のタイムとミスの数が記録です。</p>
       <h3>コツ</h3>
       <p>まず「しまの向き」で候補を絞り、次に「しまの細かさ」を見比べると速く見つかります。</p>
       <p class="note">目が痛いときや気分が悪いときは、遊ぶのをやめてください。</p>
@@ -110,7 +110,7 @@
   </div>
 
   <script type="module">
-    import { initShell, showResult, recordPlay, getDaily, dailyRng, shuffle, shareHeader, vibrate, registerSW } from '../../assets/js/core.js';
+    import { initShell, showResult, recordPlay, dailyRng, shuffle, shareHeader, vibrate, registerSW } from '../../assets/js/core.js';
     import '../../assets/js/ads.js';
 
     const ID = 'gabor';
@@ -241,12 +241,11 @@
       cancelAnimationFrame(raf);
       playing = false;
       const total = Math.round(ms + misses * PENALTY);
-      const firstToday = !getDaily(ID);
-      const rec = recordPlay(ID, { mode: 'daily', score: total, lowerIsBetter: true, detail: { misses } });
+      const rec = recordPlay(ID, { mode: 'free', score: total, lowerIsBetter: true, detail: { misses } });
       const sec = (total / 1000).toFixed(1);
       const eyes = misses === 0 ? '🌟' : misses <= 3 ? '🟢' : '🟡';
       showResult({
-        title: firstToday ? '今日のスタンプ獲得' : 'おつかれさまでした',
+        title: 'おつかれさまでした',
         score: `${sec} 秒`,
         sub: `ミス ${misses} 回` + (rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${(rec.best / 1000).toFixed(1)} 秒`),
         shareText: `${shareHeader(NAME)}\n👁️ ${ROUNDS}問 ⏱${sec}s ${eyes}ミス${misses}`,
@@ -262,10 +261,7 @@
       $('start').hidden = false;
       $('hud').hidden = true;
       $('sample').hidden = true;
-      const d = getDaily(ID);
-      $hint.textContent = d
-        ? `今日の記録: ${(d.score / 1000).toFixed(1)} 秒・スタンプ済み。何回やっても大丈夫です。`
-        : 'その日の 1 回目でスタンプが付きます';
+      $hint.textContent = '10 問のタイムを計ります';
     }
 
     $('start-btn').addEventListener('click', start);

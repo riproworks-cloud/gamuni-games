@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>福笑い、本人確認できません - Gamuni Games</title>
+  <meta name="description" content="数秒だけ見える顔をおぼえて、目・鼻・口を記憶だけで置く。本人と認めてもらえるかを競う福笑い。">
+  <meta name="theme-color" content="#13111b">
+  <!-- share-card:start (written by tools/set-site-url.mjs) -->
+  <link rel="canonical" href="https://riproworks-cloud.github.io/gamuni-games/games/fukuwarai/">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gamuni Games">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://riproworks-cloud.github.io/gamuni-games/games/fukuwarai/">
+  <meta property="og:title" content="福笑い、本人確認できません - Gamuni Games">
+  <meta property="og:description" content="数秒だけ見える顔をおぼえて、目・鼻・口を記憶だけで置く。無かった部品も混ざる。窓口で本人と認めてもらえるか。">
+  <meta property="og:image" content="https://riproworks-cloud.github.io/gamuni-games/assets/img/og/fukuwarai.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share-card:end -->
+  <link rel="icon" href="../../assets/img/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
+  <style>
+    .info { display: flex; justify-content: space-between; width: 100%; font-size: .9rem; }
+    .who { font-size: 1rem; margin: 4px 0; text-align: center; min-height: 1.5em; }
+    #face { display: block; width: min(92vw, 380px, calc((100dvh - 235px) * .857)); aspect-ratio: 360 / 420; touch-action: none; background: var(--c-surface); border: 1px solid var(--c-line); }
+    .acts { display: flex; gap: 8px; justify-content: center; width: 100%; margin-top: 8px; }
+    .acts .btn { min-height: 44px; white-space: nowrap; }
+    .acts .btn:disabled { opacity: .45; box-shadow: none; }
+    .acts .btn--primary { min-width: 150px; }
+  </style>
+</head>
+<body class="game-page" data-cat="baka">
+  <div class="game-shell">
+    <header class="game-bar">
+      <a class="icon-btn" href="../../" aria-label="トップへ戻る">←</a>
+      <h1 class="game-bar__title">福笑い、本人確認できません</h1>
+      <button class="icon-btn" data-action="help" aria-label="遊び方">？</button>
+    </header>
+
+    <main class="game-stage">
+      <div class="info"><span><span class="num" id="no">1</span> / 3 人目</span><span>本人度 <b class="num" id="avg">-</b></span></div>
+      <p class="who" id="who"></p>
+      <canvas id="face" width="720" height="840" aria-label="顔の台紙。下の部品を指で運んで置く"></canvas>
+      <div class="acts">
+        <button class="btn" id="peek">うす目</button>
+        <button class="btn btn--primary" id="go">顔を見る</button>
+      </div>
+    </main>
+    <p class="game-hint" id="hint"></p>
+
+    <div class="sheet-backdrop"></div>
+    <section class="sheet" aria-live="polite">
+      <h2></h2>
+      <div class="sheet__score num"></div>
+      <p class="sheet__sub muted"></p>
+      <div class="sheet__share num"></div>
+      <div class="sheet__actions">
+        <button class="btn btn--primary btn--block" data-action="share">結果をシェア</button>
+        <div class="sheet__actions-row">
+          <button class="btn" data-action="retry">もう一回</button>
+          <a class="btn" href="../../">ほかのゲーム</a>
+        </div>
+      </div>
+      <div class="ad-slot" data-ad-slot="result"></div>
+    </section>
+
+    <dialog class="help">
+      <h2>遊び方</h2>
+      <p>「顔を見る」を押すと、数秒だけ顔が見えます。消えたら、下の部品を指で運んで、同じ場所に置いてください。</p>
+      <p>置いた部品は見えなくなり、動かせません。「うす目」は 1 人につき 1 回、置いた部品が少しだけ見えます。</p>
+      <p>2 人目からは、もとの顔に無かった部品が混ざります。使わずに残して「提出する」を押しましょう。全部で 3 人です。</p>
+      <button class="btn btn--primary btn--block" data-action="close-help">はじめる</button>
+    </dialog>
+  </div>
+
+  <script type="module">
+    import { initShell, showResult, recordPlay, vibrate, registerSW, shuffle } from '../../assets/js/core.js';
+    import '../../assets/js/ads.js';
+
+    const ID = 'fukuwarai';
+    const NAME = '福笑い、本人確認できません';
+    const W = 360, H = 420, FACE_H = 300, CX = 180;
+    const T = {
+      show: [4.5, 4.5, 4],            // seconds the face stays visible
+      extras: [0, 1, 2],              // accessories on the face
+      swaps: [0, 1, 2],               // decoys: another nose / mouth / accessory
+      near: 5, far: 48,               // offset (units) that still counts as exact / that is worth nothing
+      wrong: .45, spare: .1,          // factor for the wrong variant, loss for each part too many
+      fade: .5, peek: 1.1, lift: 38,  // seconds, seconds, how far a part floats above the finger
+      cm: .07,                        // face units to centimetres
+    };
+    const LABEL = { brow: '眉', eye: '目', nose: '鼻', mouth: '口', beard: 'ひげ', mole: 'ほくろ', glasses: 'めがね', cheek: 'ほっぺ' };
+    const ORDER = ['cheek', 'nose', 'mouth', 'beard', 'eye', 'brow', 'mole', 'glasses'];
+    const VARIANTS = { brow: 4, eye: 5, nose: 4, mouth: 5, beard: 1, mole: 1, glasses: 1, cheek: 1 };
+    const EXTRAS = ['beard', 'mole', 'glasses', 'cheek'];
+    const WHO = ['免許の更新に来た人', '会員証をなくした人', '3年ぶりに出社した人', '合コンの写真と違う人', '荷物を受け取りに来た人', '図書カードを忘れた人', '同窓会で名乗らない人', '正月にだけ会う親戚', '自撮りを加工しすぎた人'];
+    const FONT = 'DotGothic16, monospace';
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+    const $ = (id) => document.getElementById(id);
+    const cv = $('face'), ctx = cv.getContext('2d');
+    // phase: ready -> show -> place -> judge -> (next person) ... -> end
+    const s = { phase: 'ready', no: 0, t: 0, person: null, tray: [], placed: [], drag: null, peek: 0, peeks: 1, done: [], stamp: 0, names: [] };
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const pick = (n) => Math.floor(Math.random() * n);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    function makePerson(no) {
+      const p = { skin: ['#f6cfa8', '#eab98c', '#ffdcc0', '#d9a273'][pick(4)], hair: pick(5), hairColor: ['#2b2430', '#5b3a24', '#8a8794', '#b5562f'][pick(4)], rx: rand(92, 108), ry: rand(108, 120), parts: [] };
+      const gap = rand(22, 60), ey = rand(140, 188), lean = rand(-20, 20), eye = pick(5), brow = pick(4), minBrow = 170 - p.ry + (p.hair === 0 ? 60 : 38), by = Math.max(ey - rand(20, 62), minBrow);
+      const ny = clamp(ey + rand(12, 66), 150, 222), my = clamp(ny + rand(24, 70), 190, 256);
+      const add = (kind, v, x, y) => p.parts.push({ kind, v, x, y });
+      add('brow', brow, CX + lean - gap, by); add('brow', brow, CX + lean + gap, Math.max(by + rand(-16, 16), minBrow));
+      add('eye', eye, CX + lean - gap, ey); add('eye', eye, CX + lean + gap, ey + rand(-18, 18));
+      add('nose', pick(4), CX + rand(-34, 34), ny);
+      add('mouth', pick(5), CX + rand(-46, 46), my);
+      for (const kind of shuffle(EXTRAS).slice(0, T.extras[no])) {
+        if (kind === 'beard') add(kind, 0, CX + lean, (ny + my) / 2 + 2);
+        if (kind === 'mole') add(kind, 0, CX + (Math.random() < .5 ? -1 : 1) * rand(40, 68), rand(188, 228));
+        if (kind === 'glasses') add(kind, 0, CX + lean, ey + rand(0, 16));
+        if (kind === 'cheek') add(kind, 0, CX + (Math.random() < .5 ? -1 : 1) * rand(44, 66), rand(190, 215));
+      }
+      return p;
+    }
+    function makeTray(p, no) {
+      const tray = p.parts.map(({ kind, v }) => ({ kind, v }));
+      const missing = shuffle(EXTRAS.filter((k) => !p.parts.some((q) => q.kind === k)));
+      for (const kind of shuffle(['mouth', 'nose', missing[0]]).slice(0, T.swaps[no])) {
+        const real = p.parts.find((q) => q.kind === kind);
+        tray.push({ kind, v: real ? (real.v + 1 + pick(VARIANTS[kind] - 1)) % VARIANTS[kind] : 0 });
+      }
+      return shuffle(tray).map((q, i) => ({ ...q, cell: i }));
+    }
+
+    // ---------- judging ----------
+    const closeness = (d) => clamp(1 - (d - T.near) / (T.far - T.near), 0, 1);
+    /** Pair the placed parts with the real ones, kind by kind, in the way that suits the player best. */
+    function judge(person, placed) {
+      let sum = 0, spare = 0, worst = null;
+      for (const kind of ORDER) {
+        const real = person.parts.filter((q) => q.kind === kind), mine = placed.filter((q) => q.kind === kind);
+        const value = (r, m) => m ? closeness(Math.hypot(r.x - m.x, r.y - m.y)) * (r.v === m.v ? 1 : T.wrong) : 0;
+        const gapOf = (pairs) => pairs.reduce((n, [r, m]) => n + (m ? Math.hypot(r.x - m.x, r.y - m.y) : 999), 0);
+        let options = [];
+        if (real.length === 1) options = mine.length ? mine.map((m) => [[real[0], m]]) : [[[real[0], null]]];
+        if (real.length === 2) options = [[[real[0], mine[0]], [real[1], mine[1]]], [[real[0], mine[1]], [real[1], mine[0]]]];
+        const total = (pairs) => pairs.reduce((n, [r, m]) => n + value(r, m), 0);
+        options.sort((a, b) => total(b) - total(a) || gapOf(a) - gapOf(b));
+        if (options[0]) {
+          sum += total(options[0]);
+          for (const [r, m] of options[0]) {
+            const loss = 1 - value(r, m);
+            if (!worst || loss > worst.loss) worst = { loss, kind, r, m };
+          }
+        }
+        spare += Math.max(0, mine.length - real.length);
+      }
+      const score = Math.round(clamp(sum / person.parts.length - spare * T.spare, 0, 1) * 100);
+      return { score, note: noteFor(worst, spare) };
+    }
+    function noteFor(w, spare) {
+      if (w.loss < .15) return spare ? '余計な部品がついている' : '本人も見分けがつかない';
+      const name = LABEL[w.kind];
+      if (!w.m) return `${name}を忘れている`;
+      if (w.r.v !== w.m.v) return `${name}が別の人のもの`;
+      const dx = w.m.x - w.r.x, dy = w.m.y - w.r.y;
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '右' : '左') : (dy > 0 ? '下' : '上');
+      return `${name}が ${(Math.hypot(dx, dy) * T.cm).toFixed(1)}cm ${dir}にある`;
+    }
+    const verdict = (n) => n >= 80 ? ['本人です', '#8dff8a'] : n >= 60 ? ['親戚ですか', '#ffd84a'] : n >= 35 ? ['別人です', '#ff9a4a'] : ['人ですか', '#ff6f8f'];
+
+    // ---------- drawing ----------
+    const INK = '#2b2430';
+    function path(c, color, width, fn) { c.beginPath(); fn(c); c.lineWidth = width; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = color; c.stroke(); }
+    function blob(c, color, x, y, rx, ry = rx) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fillStyle = color; c.fill(); }
+    const DRAW = {
+      // Drawn as the part on the left of the picture; the right one is mirrored.
+      brow: [
+        (c) => path(c, INK, 7, (p) => { p.moveTo(-18, 3); p.quadraticCurveTo(0, -9, 18, 2); }),
+        (c) => path(c, INK, 9, (p) => { p.moveTo(-17, -7); p.lineTo(17, 6); }),
+        (c) => path(c, INK, 5, (p) => { p.moveTo(-17, 7); p.quadraticCurveTo(2, 0, 16, -8); }),
+        (c) => blob(c, INK, 0, 0, 10, 6),
+      ],
+      eye: [
+        (c) => { blob(c, '#fff', 0, 0, 17, 12); blob(c, INK, 2, 0, 7); blob(c, '#fff', 4, -3, 2); },
+        (c) => path(c, INK, 5, (p) => { p.moveTo(-15, 4); p.quadraticCurveTo(0, -12, 15, 4); }),
+        (c) => { blob(c, '#fff', 0, 0, 16); blob(c, INK, 0, 0, 3.5); path(c, INK, 2, (p) => p.arc(0, 0, 16, 0, 7)); },
+        (c) => { blob(c, '#fff', 0, 2, 17, 8); blob(c, INK, 0, 3, 6); path(c, INK, 5, (p) => { p.moveTo(-18, -3); p.lineTo(18, -3); }); },
+        (c) => { blob(c, INK, 0, 0, 11, 14); blob(c, '#fff', 3, -5, 4); blob(c, '#fff', -3, 5, 2); path(c, INK, 3, (p) => { p.moveTo(-10, -9); p.lineTo(-17, -14); }); },
+      ],
+      nose: [
+        (c) => path(c, '#8a4f34', 4, (p) => { p.moveTo(3, -16); p.quadraticCurveTo(-14, 10, 5, 11); }),
+        (c) => { blob(c, '#d9805f', 0, 0, 17, 12); blob(c, '#6d3322', -6, 3, 3); blob(c, '#6d3322', 6, 3, 3); },
+        (c) => { c.beginPath(); c.moveTo(0, -20); c.lineTo(14, 13); c.lineTo(-14, 13); c.closePath(); c.fillStyle = '#c97b52'; c.fill(); },
+        (c) => { blob(c, '#e2453c', 0, 0, 13); blob(c, '#ffb3a8', -4, -5, 3.5); },
+      ],
+      mouth: [
+        (c) => path(c, '#b3293a', 6, (p) => { p.moveTo(-24, -5); p.quadraticCurveTo(0, 17, 24, -5); }),
+        (c) => path(c, '#b3293a', 6, (p) => { p.moveTo(-22, 8); p.quadraticCurveTo(0, -13, 22, 8); }),
+        (c) => { blob(c, '#8f1f33', 0, 0, 13, 15); blob(c, '#ff8b8b', 0, 7, 8, 5); },
+        (c) => { c.beginPath(); c.moveTo(-26, -9); c.lineTo(26, -9); c.quadraticCurveTo(0, 28, -26, -9); c.fillStyle = '#8f1f33'; c.fill(); c.fillStyle = '#fff'; c.fillRect(-19, -9, 38, 6); },
+        (c) => { blob(c, '#e2536b', -9, -3, 11, 7); blob(c, '#e2536b', 9, -3, 11, 7); blob(c, '#e2536b', 0, 4, 17, 7); path(c, '#8f1f33', 2, (p) => { p.moveTo(-19, 0); p.lineTo(19, 0); }); },
+      ],
+      beard: [(c) => { for (const k of [-1, 1]) { c.beginPath(); c.moveTo(0, -5); c.quadraticCurveTo(k * 20, -9, k * 32, -7); c.quadraticCurveTo(k * 20, 11, 0, 5); c.fillStyle = INK; c.fill(); } }],
+      mole: [(c) => { blob(c, INK, 0, 0, 6); path(c, INK, 1.5, (p) => { p.moveTo(1, -4); p.quadraticCurveTo(3, -13, 9, -13); }); }],
+      glasses: [(c) => { for (const k of [-1, 1]) { blob(c, 'rgba(120,190,255,.22)', k * 32, 0, 25, 20); path(c, '#30509a', 4, (p) => p.ellipse(k * 32, 0, 25, 20, 0, 0, 7)); } path(c, '#30509a', 4, (p) => { p.moveTo(-7, -2); p.quadraticCurveTo(0, -7, 7, -2); }); }],
+      cheek: [(c) => { blob(c, 'rgba(255,90,110,.55)', 0, 0, 17, 12); path(c, '#d2405a', 2, (p) => { for (const x of [-7, 0, 7]) { p.moveTo(x + 2, -4); p.lineTo(x - 2, 4); } }); }],
+    };
+    function drawPart(c, q, x = q.x, y = q.y, k = 1, alpha = 1) {
+      c.save(); c.globalAlpha *= alpha; c.translate(x, y); c.scale((q.kind === 'brow' || q.kind === 'eye') && x > CX && k === 1 ? -k : k, k);
+      DRAW[q.kind][q.v](c); c.restore();
+    }
+    function drawHead(c, p) {
+      const { rx, ry, hairColor: hc } = p, cy = 170, top = cy - ry;
+      if (p.hair === 2) { c.fillStyle = hc; c.beginPath(); c.ellipse(CX, cy - 14, rx + 24, ry + 8, 0, Math.PI, 0); c.lineTo(CX + rx + 24, cy + 70); c.lineTo(CX - rx - 24, cy + 70); c.fill(); }
+      if (p.hair === 3) { for (let i = 0; i < 9; i++) { const a = Math.PI * (1 + i / 8); blob(c, hc, CX + Math.cos(a) * (rx + 4), cy - 30 + Math.sin(a) * (ry - 22), 36); } }
+      if (p.hair === 4) blob(c, hc, CX, top - 8, 24, 20);
+      blob(c, p.skin, CX - rx, cy + 6, 14, 20); blob(c, p.skin, CX + rx, cy + 6, 14, 20);
+      blob(c, p.skin, CX, cy, rx, ry);
+      if (p.hair === 1) path(c, hc, 4, (q) => { for (const k of [-1, 0, 1]) { q.moveTo(CX + k * 4, top + 4); q.quadraticCurveTo(CX + k * 8, top - 18, CX + k * 20 + 6, top - 20); } });
+      else { c.save(); c.beginPath(); c.ellipse(CX, cy, rx + 1, ry + 1, 0, 0, 7); c.clip(); c.fillStyle = hc; c.beginPath(); c.rect(0, 0, W, top + (p.hair === 0 ? 40 : 26)); c.fill(); if (p.hair === 0) for (let x = CX - rx; x < CX + rx; x += 26) blob(c, hc, x + 13, top + 38, 14, 12); c.restore(); }
+    }
+    const sorted = (parts) => ORDER.flatMap((k) => parts.filter((q) => q.kind === k));
+    function drawFace(c, p, parts, x, y, k) {
+      c.save(); c.translate(x, y); c.scale(k, k); drawHead(c, p); for (const q of sorted(parts)) drawPart(c, q); c.restore();
+    }
+    function text(str, x, y, size, color, align = 'center') {
+      ctx.font = `${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(str, x, y);
+    }
+    const cellPos = (i) => ({ x: 36 + (i % 5) * 72, y: FACE_H + 32 + Math.floor(i / 5) * 58 });
+
+    function draw() {
+      const k = Math.min(window.devicePixelRatio || 1, 2) * cv.clientWidth / W, w = Math.round(W * k), h = Math.round(H * k);
+      if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+      ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      if (s.phase === 'judge') return drawJudge();
+      if (s.phase === 'end') return drawEnd();
+      drawHead(ctx, s.person);
+      if (s.phase === 'ready') text('？', CX, 175, 90, 'rgba(43,36,48,.45)');
+      if (s.phase === 'show') {
+        for (const q of sorted(s.person.parts)) drawPart(ctx, q);
+        const left = s.t / T.show[s.no];
+        ctx.fillStyle = '#13111b'; ctx.fillRect(30, 318, 300, 14); ctx.fillStyle = '#ffd84a'; ctx.fillRect(30, 318, 300 * left, 14);
+        text('この顔をおぼえる', CX, 362, 22, '#f4f0ff');
+      }
+      if (s.phase !== 'place') return;
+      for (const q of sorted(s.placed)) {
+        const a = Math.max(clamp(q.age < 0 ? 1 : 1 - q.age / T.fade, 0, 1), s.peek > 0 ? .75 : 0);
+        if (a > 0) drawPart(ctx, q, q.x, q.y, 1, a);
+      }
+      ctx.fillStyle = '#13111b'; ctx.fillRect(0, FACE_H, W, H - FACE_H);
+      for (const q of s.tray) {
+        const { x, y } = cellPos(q.cell);
+        if (s.drag?.part === q) { ctx.strokeStyle = '#6b6580'; ctx.lineWidth = 2; ctx.strokeRect(x - 32, y - 25, 64, 50); continue; }
+        ctx.fillStyle = '#efe8da'; ctx.fillRect(x - 33, y - 26, 66, 52);
+        drawPart(ctx, q, x, y - 6, q.kind === 'glasses' ? .52 : .8);
+        text(LABEL[q.kind], x, y + 18, 14, '#4a4256');
+      }
+      if (s.drag) {
+        const { part, x, y } = s.drag;
+        blob(ctx, 'rgba(255,216,74,.3)', x, y, part.kind === 'glasses' ? 64 : 34, 28);
+        drawPart(ctx, { ...part, x, y });
+      }
+    }
+    function drawJudge() {
+      const d = s.done[s.done.length - 1], [word, color] = verdict(d.score);
+      text('証明写真', 90, 24, 18, '#b9b3cc'); text('窓口に来た顔', 270, 24, 18, '#b9b3cc');
+      drawFace(ctx, d.person, d.person.parts, -18, 34, .6); drawFace(ctx, d.person, d.placed, 162, 34, .6);
+      const k = calm.matches ? 1 : 1 + 1.2 * Math.max(0, 1 - s.stamp / .18) ** 2;
+      ctx.save(); ctx.translate(CX, 246); ctx.rotate(-.05); ctx.scale(k, k);
+      ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.strokeRect(-105, -28, 210, 56); text(word, 0, 1, 34, color); ctx.restore();
+      text(`本人度 ${d.score}%`, CX, 312, 34, '#ffd84a');
+      text(d.note, CX, 350, 19, '#f4f0ff');
+    }
+    function drawEnd() {
+      s.done.forEach((d, i) => {
+        drawFace(ctx, d.person, d.person.parts, i * 120, 22, 1 / 3); drawFace(ctx, d.person, d.placed, i * 120, 140, 1 / 3);
+        text(`${d.score}%`, i * 120 + 60, 262, 24, verdict(d.score)[1]);
+      });
+      text('上が本人、下が窓口に来た顔', CX, 14, 16, '#b9b3cc');
+      text(`本人度 ${average()}%`, CX, 322, 36, '#ffd84a'); text(rank(average()), CX, 372, 24, '#5ef0ff');
+    }
+
+    // ---------- flow ----------
+    function sync() {
+      const p = s.phase, end = p === 'end';
+      $('no').textContent = Math.min(s.no + 1, 3);
+      $('who').textContent = end ? '本日の受付は終わりました' : s.names[s.no];
+      $('avg').textContent = s.done.length ? `${average()}%` : '-';
+      $('go').textContent = p === 'ready' ? '顔を見る' : p === 'judge' ? (s.no < 2 ? '次の人' : '3 人を並べる') : end ? '結果を見る' : '提出する';
+      $('go').disabled = p === 'show' || (p === 'place' && !s.placed.length);
+      $('peek').disabled = p !== 'place' || !s.peeks || !s.placed.length;
+      $('hint').textContent = p === 'ready' ? '目・鼻・口の場所をおぼえてください' : p === 'show' ? '間もなく消えます'
+        : p === 'judge' ? '顔認証の判定が出ました' : end ? '3 人の顔がそろいました' : s.no ? '無かった部品も混ざっています。残して提出してOK' : '部品を指で運んで、離すと貼りつきます';
+    }
+    const rank = (avg) => avg >= 85 ? '顔認証より正確' : avg >= 65 ? '親戚なら通る' : avg >= 40 ? 'よく似た別人' : '新しい生き物';
+    const average = () => Math.round(s.done.reduce((n, d) => n + d.score, 0) / s.done.length);
+    function newPerson() {
+      s.person = makePerson(s.no); s.tray = makeTray(s.person, s.no);
+      Object.assign(s, { phase: 'ready', placed: [], drag: null, peek: 0, peeks: 1, t: 0, stamp: 0 });
+      sync();
+    }
+    function reset() { s.no = 0; s.done = []; s.names = shuffle(WHO).slice(0, 3); newPerson(); }
+    function submit() {
+      s.drag = null;
+      const r = judge(s.person, s.placed);
+      s.done.push({ person: s.person, placed: s.placed, ...r });
+      s.phase = 'judge'; s.stamp = 0;
+      vibrate(r.score >= 80 ? 15 : [20, 40, 20]);
+      sync();
+    }
+    /** The three pairs get the screen to themselves first; the sheet covers them on a small phone. */
+    function line() { s.phase = 'end'; s.rec = recordPlay(ID, { mode: 'free', score: average() }); sync(); }
+    function finish() {
+      const avg = average();
+      const title = rank(avg);
+      showResult({
+        title,
+        score: `本人度 ${avg}%`,
+        sub: '3 人の平均' + (s.rec.isNewBest ? ' ・ 自己ベスト！' : ` ・ ベスト ${s.rec.best}%`),
+        shareText: `Gamuni ${NAME}\n🪪 本人度 ${avg}% ${s.done.map((d) => (d.score >= 80 ? '🟩' : d.score >= 60 ? '🟨' : '🟥')).join('')}\n${s.done.map((d) => `「${verdict(d.score)[0]}」`).join('')}\n${title}`,
+        onRetry: reset,
+      });
+    }
+    let tapped = -1e9;
+    $('go').addEventListener('click', (e) => {
+      if (e.detail && e.timeStamp - tapped < 400) return; // one button for every step: a double tap must not skip the verdict
+      tapped = e.timeStamp;
+      vibrate(5);
+      if (s.phase === 'ready') { s.phase = 'show'; s.t = T.show[s.no]; sync(); }
+      else if (s.phase === 'place') submit();
+      else if (s.phase === 'judge') { if (s.no < 2) { s.no++; newPerson(); } else line(); }
+      else if (s.phase === 'end') finish();
+    });
+    $('peek').addEventListener('click', () => { if (s.phase !== 'place' || !s.peeks) return; s.peeks--; s.peek = T.peek; sync(); });
+
+    // ---------- finger ----------
+    const toGame = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+    const follow = (e) => { const p = toGame(e); s.drag.x = clamp(p.x, 0, W); s.drag.y = clamp(p.y - T.lift, 0, H); };
+    cv.addEventListener('pointerdown', (e) => {
+      if (s.phase !== 'place' || s.drag) return;
+      const p = toGame(e);
+      const part = s.tray.find((q) => { const c = cellPos(q.cell); return Math.abs(p.x - c.x) <= 36 && Math.abs(p.y - c.y) <= 29; });
+      if (!part) return;
+      try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+      s.drag = { part, id: e.pointerId, x: 0, y: 0 };
+      follow(e); vibrate(8);
+    });
+    cv.addEventListener('pointermove', (e) => { if (s.drag?.id === e.pointerId) follow(e); });
+    cv.addEventListener('pointerup', (e) => {
+      if (s.drag?.id !== e.pointerId) return;
+      follow(e);
+      const { part, x, y } = s.drag;
+      s.drag = null;
+      if (y > FACE_H - 8) return; // dropped back on the tray
+      s.tray.splice(s.tray.indexOf(part), 1);
+      s.placed.push({ kind: part.kind, v: part.v, x, y, age: 0 });
+      vibrate(12); sync();
+    });
+    // A cancelled touch or a hidden page puts the part back: a placed part cannot be moved again.
+    const drop = () => { s.drag = null; };
+    cv.addEventListener('pointercancel', (e) => { if (s.drag?.id === e.pointerId) drop(); });
+    window.addEventListener('blur', drop);
+
+    function update(dt) {
+      if (s.phase === 'show' && (s.t -= dt) <= 0) { s.phase = 'place'; vibrate(10); sync(); }
+      for (const q of s.placed) q.age += dt;
+      s.peek = Math.max(0, s.peek - dt);
+      s.stamp += dt;
+    }
+    let last = 0;
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, .05); last = now;
+      if (!window.__manual && !document.hidden && !document.querySelector('dialog[open]')) update(dt);
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    initShell({ onModeChange: () => reset() });
+    if (!s.person) reset();
+    requestAnimationFrame(frame);
+    registerSW();
+    window.__game = { s, T, cv, update, draw, judge, makePerson, makeTray, cellPos, W, H }; // bots and thumbnails
+  </script>
+</body>
+</html>
